@@ -42,7 +42,7 @@
         endQuizEarly = function () { const full = activeQuizData && solvedCount === activeQuizData.length; _eq(); track([full ? 'completed' : 'quit']); };
 
         // ================= ADMIN TABS =================
-        const ATABS = [['quiz', 'Quiz', 'map-pin'], ['fallback', 'Fallback', 'map'], ['changelog', 'Changelog', 'scroll-text'], ['feedback', 'Feedback', 'inbox'], ['bugs', 'Bugs', 'bug'], ['analytics', 'Analytics', 'bar-chart-3'], ['global', 'Global', 'megaphone'], ['site', 'Site', 'sliders-horizontal']];
+        const ATABS = [['quiz', 'Quiz', 'map-pin'], ['fallback', 'Fallback', 'map'], ['changelog', 'Changelog', 'scroll-text'], ['feedback', 'Feedback', 'inbox'], ['survey', 'Survey', 'clipboard-list'], ['bugs', 'Bugs', 'bug'], ['analytics', 'Analytics', 'bar-chart-3'], ['global', 'Global', 'megaphone'], ['site', 'Site', 'sliders-horizontal']];
         function initAdminTabs() {
             const panel = document.getElementById('admin-panel');
             if (!panel || !panel.querySelector('#save-global-btn')) return;
@@ -78,6 +78,7 @@
             document.querySelectorAll('#admin-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
             panel.querySelectorAll('[data-atab]').forEach(c => c.classList.toggle('atab-off', c.dataset.atab !== t));
             if (t === 'analytics') anRender();
+            if (t === 'survey' && window.startSurveyAdmin) window.startSurveyAdmin();
             if (t === 'global' && window.startAnnouncements) startAnnouncements();
             if (t === 'bugs' && window.renderRuntimeBugs) window.renderRuntimeBugs();
         }

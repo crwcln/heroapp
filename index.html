@@ -56,44 +56,69 @@
         #launch-gate.leaving { display:grid;visibility:visible!important;opacity:0;transform:scale(1.02);pointer-events:none;transition:opacity .75s cubic-bezier(.22,1,.36,1),transform .75s cubic-bezier(.22,1,.36,1); }
         @media(max-width:480px) { #launch-gate{padding:14px}.launch-card{padding:26px 18px;border-radius:24px}.launch-countdown{gap:6px;margin:24px 0 18px}.launch-unit{padding:12px 2px}.launch-unit span{font-size:8px}.launch-form{flex-direction:column}.launch-form button{min-height:46px} }
         @media(prefers-reduced-motion:reduce) { #launch-gate *,#launch-gate:before,#launch-gate:after { animation-duration:.01ms!important;animation-iteration-count:1!important; } #launch-gate.leaving { transition-duration:.01ms; } }
-        #admin-unlock-overlay { position:fixed;inset:0;z-index:2147483200;display:none;place-items:center;padding:24px;color:inherit;font-family:inherit;background:radial-gradient(ellipse at 50% 35%,var(--bg-a,rgba(30,58,110,.35)),transparent 62%),var(--bg-base,#0a0e1a);opacity:1;transition:opacity .35s ease; }
-        #admin-unlock-overlay.show { display:grid; }
+        /* ===== Steward unlock ===== */
+        #admin-unlock-overlay { position:fixed;inset:0;z-index:2147483200;display:none;place-items:center;padding:24px;color:#f3efe3;font-family:inherit;
+            background:
+                radial-gradient(58% 58% at 50% 36%, rgba(var(--sec-rgb,212,175,55),.10), transparent 70%),
+                radial-gradient(80% 70% at 50% 122%, rgba(var(--brand-rgb,30,58,110),.30), transparent 70%),
+                rgba(4,7,14,.84);
+            -webkit-backdrop-filter:blur(14px) saturate(118%);
+            backdrop-filter:blur(14px) saturate(118%);
+            opacity:0;transition:opacity .3s cubic-bezier(.25,.46,.45,.94); }
+        #admin-unlock-overlay.show { display:grid;opacity:1; }
         #admin-unlock-overlay.done { opacity:0;pointer-events:none; }
-        .au-card { width:min(100%,380px);text-align:center;padding:38px 28px 32px;border:1px solid var(--line);border-radius:24px;background:var(--field);box-shadow:0 30px 100px rgba(0,0,0,.35),inset 0 1px rgba(255,255,255,.06);backdrop-filter:blur(18px); }
-        .au-ring { position:relative;width:104px;height:104px;margin:0 auto 24px;display:grid;place-items:center;border-radius:50%;border:2px solid rgba(var(--sec-rgb,212,175,55),.18);border-top-color:var(--sec);animation:auSpin 1.05s linear infinite; }
-        .au-ring:before { content:"";position:absolute;inset:9px;border-radius:50%;border:1px dashed rgba(var(--brand-rgb,30,58,110),.35);animation:auSpin 2.6s linear infinite reverse; }
-        .au-ring span { font-family:'EB Garamond',Georgia,serif;font-size:42px;font-weight:700;line-height:1;color:var(--sec);animation:auPulse 1.4s ease-in-out infinite; }
+        .au-scene { position:absolute;inset:0;overflow:hidden;pointer-events:none;display:grid;place-items:center; }
+        .au-aura { position:absolute;width:min(72vmin,580px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(var(--sec-rgb,212,175,55),.16),transparent 62%);filter:blur(8px);animation:auAura 4.2s ease-in-out infinite; }
+        .au-ring { position:absolute;width:min(60vmin,470px);aspect-ratio:1;border-radius:50%;border:1px solid rgba(var(--sec-rgb,212,175,55),.14); }
+        .au-ring-1 { border-top-color:rgba(var(--sec-rgb,212,175,55),.55);border-right-color:rgba(var(--sec-rgb,212,175,55),.22);animation:auSpin 24s linear infinite; }
+        .au-ring-2 { width:min(46vmin,356px);border-style:dashed;border-color:rgba(138,163,207,.20);animation:auSpin 17s linear infinite reverse; }
+        .au-ring-3 { width:min(78vmin,620px);border-color:rgba(var(--brand-rgb,30,58,110),.18);animation:auSpin 42s linear infinite; }
+        .au-card { position:relative;z-index:2;width:min(100%,420px);padding:38px 32px 30px;text-align:center;overflow:hidden;
+            border:1px solid rgba(var(--sec-rgb,212,175,55),.32);border-radius:26px;
+            background:linear-gradient(180deg,rgba(20,29,48,.96),rgba(10,16,30,.98));
+            box-shadow:0 40px 120px -32px rgba(0,0,0,.82),inset 0 1px 0 rgba(255,255,255,.06);
+            animation:auCardIn .52s cubic-bezier(.2,.8,.2,1) both; }
+        .au-card:before { content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(112deg,transparent 34%,rgba(var(--sec-rgb,212,175,55),.10) 48%,transparent 60%);transform:translateX(-130%);animation:auSheen 3.4s ease-in-out .6s infinite; }
+        .au-seal { position:relative;width:112px;height:112px;margin:0 auto 22px;display:grid;place-items:center; }
+        .au-seal svg { position:absolute;inset:0;width:100%;height:100%;overflow:visible; }
+        .au-seal svg circle { fill:none;stroke-linecap:round; }
+        .au-seal .au-trk { stroke:rgba(138,163,207,.18);stroke-width:1.4; }
+        .au-seal .au-spin { transform-box:view-box;transform-origin:60px 60px; }
+        .au-arc-a { stroke:rgba(var(--sec-rgb,212,175,55),.92);stroke-width:2;stroke-dasharray:118 250;animation:auSpin 2.6s linear infinite; }
+        .au-arc-b { stroke:rgba(147,180,201,.5);stroke-width:1.4;stroke-dasharray:58 300;animation:auSpin 4.4s linear infinite reverse; }
+        .au-arc-c { stroke:rgba(var(--sec-rgb,212,175,55),.34);stroke-width:1;stroke-dasharray:2 11;animation:auSpin 9s linear infinite; }
+        .au-seal-h { position:relative;display:grid;place-items:center;width:60px;height:60px;border-radius:18px;
+            border:1px solid rgba(var(--sec-rgb,212,175,55),.55);
+            background:radial-gradient(circle at 50% 28%,rgba(var(--sec-rgb,212,175,55),.20),rgba(var(--sec-rgb,212,175,55),.04));
+            color:#f0cd6a;font:700 34px/1 'EB Garamond',Georgia,serif;text-shadow:0 0 20px rgba(var(--sec-rgb,212,175,55),.45);
+            animation:auSealPulse 2.6s ease-in-out infinite; }
+        .au-eyebrow { margin:0;color:#e8c463;font-size:10px;font-weight:800;letter-spacing:.24em;text-transform:uppercase; }
+        .au-card h2 { margin:9px 0 8px;color:#f5efdf;font:600 28px/1.1 'EB Garamond',Georgia,serif;letter-spacing:-.012em; }
+        .au-note { max-width:310px;margin:0 auto 20px;color:#b9c3d6;font-size:13px;font-weight:500;line-height:1.55; }
+        .au-steps { display:flex;justify-content:center;gap:7px;margin-bottom:13px; }
+        .au-steps i { width:22px;height:3px;border-radius:99px;background:rgba(138,163,207,.20);transition:background .3s ease,transform .3s ease; }
+        .au-steps i.on { background:#d4af37;transform:scaleX(1.06); }
+        .au-loading-rule { height:3px;overflow:hidden;border-radius:99px;background:rgba(138,163,207,.22); }
+        .au-loading-rule i { display:block;width:26%;height:100%;border-radius:inherit;background:linear-gradient(90deg,rgba(var(--sec-rgb,212,175,55),.35),#d4af37);animation:auLoadingSweep 1.5s cubic-bezier(.45,0,.55,1) infinite; }
+        .au-state { display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;color:#c6cede;font-size:10px;font-weight:700;letter-spacing:.035em; }
+        .au-state i { width:6px;height:6px;border-radius:50%;background:#d4af37;box-shadow:0 0 0 3px rgba(var(--sec-rgb,212,175,55),.14);animation:auStatePulse 1.9s ease-in-out infinite; }
+        #admin-unlock-overlay.granted .au-card { border-color:rgba(76,183,130,.55); }
+        #admin-unlock-overlay.granted .au-seal-h { color:#7ee0b0;border-color:rgba(76,183,130,.6);text-shadow:0 0 22px rgba(76,183,130,.5); }
+        #admin-unlock-overlay.granted .au-state i { background:#4cb782;box-shadow:0 0 0 3px rgba(76,183,130,.18); }
+        #admin-unlock-overlay.granted .au-loading-rule i { background:linear-gradient(90deg,rgba(76,183,130,.4),#4cb782); }
         @keyframes auSpin { to { transform:rotate(360deg); } }
-        @keyframes auPulse { 50% { transform:scale(.9);opacity:.65; } }
-        .au-eyebrow { color:var(--brand-600);font-size:10px;font-weight:800;letter-spacing:.26em;text-transform:uppercase; }
-        html.dark .au-eyebrow { color:var(--brand-300); }
-        .au-card h2 { margin:8px 0 18px;font-size:24px;font-weight:800;line-height:1.15; }
-        .au-bar { height:4px;border-radius:99px;overflow:hidden;background:rgba(var(--brand-rgb,30,58,110),.16); }
-        .au-bar i { display:block;width:42%;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--brand-500),var(--sec));animation:auSlide 1.25s ease-in-out infinite; }
-        @keyframes auSlide { 0% { transform:translateX(-110%); } 100% { transform:translateX(340%); } }
-        .au-note { margin:14px 0 0;color:var(--ink-500);font-size:12px;font-weight:600; }
-        @media(prefers-reduced-motion:reduce) { .au-ring,.au-ring:before,.au-ring span,.au-bar i { animation-duration:.01ms!important;animation-iteration-count:1!important; } }
-        /* Keep the Steward wait state legible in both site themes. */
-        #admin-unlock-overlay { background:rgba(5,10,24,.72)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px); }
-        .au-card { width:min(100%,400px);padding:34px 30px 27px;border:1px solid rgba(212,175,55,.38);border-radius:26px;background:#101b31!important;color:#f2eee3!important;box-shadow:0 28px 90px rgba(0,0,0,.4),0 0 0 1px rgba(212,175,55,.06);backdrop-filter:none;animation:auCardArrive .3s cubic-bezier(.2,.8,.2,1) both; }
-        .au-mark-wrap { position:relative;display:grid;width:72px;height:72px;place-items:center;margin:0 auto 18px; }
-        .au-orbit { position:absolute;display:block;border:1.5px solid transparent;border-radius:50%; }
-        .au-orbit-a { inset:0;border-top-color:#d4af37;border-right-color:rgba(212,175,55,.3);animation:auOrbit 1.7s linear infinite; }
-        .au-orbit-b { inset:8px;border-bottom-color:rgba(138,163,207,.45);border-left-color:rgba(212,175,55,.36);border-style:dashed;animation:auOrbit 3s linear infinite reverse; }
-        .au-mark { display:grid;width:46px;height:46px;place-items:center;border:1px solid rgba(212,175,55,.65);border-radius:15px;color:#e5bf4b!important;background:rgba(212,175,55,.09)!important;font:700 30px/1 'EB Garamond',Georgia,serif; }
-        .au-eyebrow { margin:0;color:#e5bf4b!important;font-size:10px;font-weight:800;letter-spacing:.2em; }
-        .au-card h2 { margin:8px 0 7px;color:#f3eee0!important;font:600 28px/1.1 'EB Garamond',Georgia,serif;letter-spacing:-.015em; }
-        .au-note { max-width:300px;margin:0 auto 20px;color:#b9c3d6!important;font-size:13px;font-weight:500;line-height:1.55; }
-        .au-loading-rule { height:3px;overflow:hidden;border-radius:99px;background:rgba(138,163,207,.24)!important; }
-        .au-loading-rule i { display:block;width:28%;height:100%;border-radius:inherit;background:#d4af37!important;animation:auLoadingSweep 1.35s cubic-bezier(.45,0,.55,1) infinite; }
-        .au-state { display:flex;align-items:center;justify-content:center;gap:8px;margin-top:13px;color:#c6cede!important;font-size:10px;font-weight:700;letter-spacing:.035em; }
-        .au-state i { width:6px;height:6px;border-radius:50%;background:#d4af37;box-shadow:0 0 0 3px rgba(212,175,55,.12);animation:auStatePulse 1.8s ease-in-out infinite; }
-        @keyframes auOrbit { to { transform:rotate(360deg); } }
+        @keyframes auAura { 50% { opacity:.7;transform:scale(1.04); } }
+        @keyframes auSealPulse { 50% { transform:translateY(-1px);box-shadow:0 0 26px rgba(var(--sec-rgb,212,175,55),.28); } }
+        @keyframes auSheen { 0%,55% { transform:translateX(-130%); } 85%,100% { transform:translateX(130%); } }
         @keyframes auLoadingSweep { from { transform:translateX(-120%); } to { transform:translateX(460%); } }
-        @keyframes auStatePulse { 50% { opacity:.45;box-shadow:0 0 0 5px rgba(212,175,55,.06); } }
-        @keyframes auCardArrive { from { opacity:0;transform:translateY(8px) scale(.985); } to { opacity:1;transform:none; } }
-        @media(max-width:480px) { .au-card { padding:30px 22px 24px;border-radius:23px; } .au-card h2 { font-size:26px; } }
-        @media(prefers-reduced-motion:reduce) { .au-card,.au-orbit-a,.au-orbit-b,.au-loading-rule i,.au-state i { animation:none!important; } #admin-unlock-overlay { transition:none; } }
+        @keyframes auStatePulse { 50% { opacity:.45;box-shadow:0 0 0 5px rgba(var(--sec-rgb,212,175,55),.06); } }
+        @keyframes auCardIn { from { opacity:0;transform:translateY(14px) scale(.975); } to { opacity:1;transform:none; } }
+        @media(max-width:480px) { .au-card { padding:31px 22px 25px;border-radius:23px; } .au-card h2 { font-size:26px; } }
+        @media(prefers-reduced-motion:reduce) {
+            .au-aura,.au-ring,.au-card,.au-card:before,.au-seal-h,.au-seal .au-spin,.au-loading-rule i,.au-state i { animation:none!important; }
+            .au-steps i { transition:none; }
+            #admin-unlock-overlay { transition:none; }
+        }
     </style>
     <script>
         try { if (!window.__HERO_SESSION__) { var _savedSession = sessionStorage.getItem('mq_server_session'); if (_savedSession) window.__HERO_SESSION__ = JSON.parse(_savedSession); } } catch (_) {}
@@ -122,6 +147,7 @@
     <link rel="stylesheet" href="css/announcements.css?v=1ead526bc16b2c51">
     <link rel="stylesheet" href="css/tailwind.css?v=b4788af28ed37d16">
     <link rel="stylesheet" href="css/design-system.css?v=362992604d90eddf">
+    <link rel="stylesheet" href="css/survey.css?v=1">
 </head>
 <body class="text-slate-800 dark:text-slate-200">
     <!-- HERO_LAUNCH_GATE_START -->
@@ -149,13 +175,28 @@
     </section>
     <!-- HERO_LAUNCH_GATE_END -->
     <div id="admin-unlock-overlay" role="status" aria-live="polite" aria-label="Opening Stewards' Gate">
+        <div class="au-scene" aria-hidden="true">
+            <span class="au-aura"></span>
+            <span class="au-ring au-ring-1"></span>
+            <span class="au-ring au-ring-2"></span>
+            <span class="au-ring au-ring-3"></span>
+        </div>
         <div class="au-card">
-            <div class="au-mark-wrap" aria-hidden="true"><i class="au-orbit au-orbit-a"></i><i class="au-orbit au-orbit-b"></i><span class="au-mark">H</span></div>
-            <p class="au-eyebrow">STEWARD ACCESS</p>
-            <h2>Restoring your workspace</h2>
-            <p class="au-note">Verifying your session and preparing your tools.</p>
+            <div class="au-seal" aria-hidden="true">
+                <svg viewBox="0 0 120 120">
+                    <circle class="au-trk" cx="60" cy="60" r="52"/>
+                    <g class="au-spin au-arc-a"><circle cx="60" cy="60" r="52"/></g>
+                    <g class="au-spin au-arc-b"><circle cx="60" cy="60" r="44"/></g>
+                    <g class="au-spin au-arc-c"><circle cx="60" cy="60" r="58"/></g>
+                </svg>
+                <span class="au-seal-h">H</span>
+            </div>
+            <p class="au-eyebrow">Steward Access</p>
+            <h2>Opening the archive</h2>
+            <p class="au-note">Verifying your seal and restoring the steward workspace.</p>
+            <div class="au-steps" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
             <div class="au-loading-rule" aria-hidden="true"><i></i></div>
-            <div class="au-state"><i></i><span>Secure sign-in</span></div>
+            <div class="au-state"><i></i><span id="au-state-text">Verifying steward seal</span></div>
         </div>
     </div>
     <div id="site-cover"><div class="ld-glow"></div><div class="ld"><i class="ld-ripple"></i><i class="ld-ripple"></i><i class="ld-ripple"></i>
@@ -995,6 +1036,41 @@
                 <div class="text-sm font-bold text-indigo-800 dark:text-indigo-300 uppercase tracking-widest mb-2 flex items-center justify-center gap-2">Final Tally <span class="qtip" tabindex="0" role="button" aria-label="How is the score calculated?"><i data-lucide="circle-help"></i><span class="qtip-b"><b>How your score works</b><br>Each place: 1,000 points if you get it on the first try, 500 on the second, 100 after that.<br>Time bonus: 10,000 minus 10 for every second you take (never below 0).<br>Region hints cost 100 points; first-letter hints cost 200.</span></span></div>
                 <div class="text-6xl font-black text-indigo-600 dark:text-indigo-400 font-mono" id="sum-final-score">0</div>
             </div>
+            <section id="post-quiz-survey" class="pq-survey hidden" aria-labelledby="pq-survey-title">
+                <div class="pq-head">
+                    <span class="pq-eyebrow">Post-round survey</span>
+                    <h3 id="pq-survey-title">Tell us how that round felt</h3>
+                    <p class="pq-intro" id="pq-survey-intro">Two quick ratings and a line of feedback. Your answers go straight to the steward and shape what comes next in Hero.</p>
+                </div>
+                <form id="pq-survey-form" novalidate>
+                    <fieldset class="pq-field">
+                        <legend>How do you think you did?</legend>
+                        <div id="pq-did-choices" class="pq-choices"></div>
+                    </fieldset>
+                    <fieldset class="pq-field">
+                        <legend>How useful was Hero this round?</legend>
+                        <div id="pq-scale" class="pq-scale"></div>
+                        <div class="pq-scale-ends"><span>Not useful</span><span>Very useful</span></div>
+                    </fieldset>
+                    <label class="pq-field" for="pq-improve">
+                        <span class="pq-label">What could you do better next time?</span>
+                        <textarea id="pq-improve" maxlength="600" rows="2" placeholder="e.g. Slow down and check the coastline before tapping."></textarea>
+                    </label>
+                    <label class="pq-field" for="pq-feedback">
+                        <span class="pq-label">Anything Hero should improve?</span>
+                        <textarea id="pq-feedback" maxlength="1000" rows="3" placeholder="A feature, a hint, a place you wish was included..."></textarea>
+                    </label>
+                    <p id="pq-survey-error" class="pq-error hidden" role="alert"></p>
+                    <div class="pq-actions">
+                        <button type="submit" id="pq-survey-submit" class="pq-btn primary">Send answers</button>
+                        <button type="button" id="pq-survey-skip" class="pq-btn ghost">Skip for now</button>
+                    </div>
+                </form>
+                <div id="pq-survey-thanks" class="pq-thanks hidden" role="status" aria-live="polite">
+                    <span class="pq-thanks-mark" aria-hidden="true"><i data-lucide="check"></i></span>
+                    <div><strong>Answers sent.</strong><span>Thank you. The steward reads every word.</span></div>
+                </div>
+            </section>
             <div id="submit-score-section" class="mb-8 p-6 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-200 dark:border-slate-700">
                 <label for="submit-player-name" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Name on the leaderboard</label>
                 <input id="submit-player-name" type="text" maxlength="24" autocomplete="nickname" placeholder="Guest" aria-describedby="submit-name-help" class="w-full p-3 border border-slate-300 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none bg-white dark:bg-slate-800 dark:text-white mb-2 text-center font-bold">
@@ -1157,23 +1233,61 @@
         (function () {
             var key = 'mq_adminUnlocking';
             var overlay = document.getElementById('admin-unlock-overlay');
+            var stateText = document.getElementById('au-state-text');
+            var steps = overlay ? overlay.querySelectorAll('.au-steps i') : [];
+            var STAGES = ['Verifying steward seal', 'Opening the archive', 'Restoring your workspace'];
+            var reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+            var cycle = null, stage = 0, shownAt = 0, finishTimer = null;
+            function paintStage(index) {
+                stage = index;
+                if (stateText) stateText.textContent = STAGES[index];
+                for (var n = 0; n < steps.length; n++) steps[n].classList.toggle('on', n <= index);
+            }
+            function stopCycle() {
+                if (cycle) { clearInterval(cycle); cycle = null; }
+                if (finishTimer) { clearTimeout(finishTimer); finishTimer = null; }
+            }
+            function startCycle() {
+                stopCycle();
+                paintStage(0);
+                if (reduced) return;
+                cycle = setInterval(function () { paintStage((stage + 1) % STAGES.length); }, 1300);
+            }
             function show(remember) {
                 if (remember) { try { sessionStorage.setItem(key, '1'); } catch (_) {} }
-                if (overlay) overlay.classList.add('show');
+                if (!overlay) return;
+                stopCycle();
+                overlay.classList.remove('done', 'granted');
+                overlay.classList.add('show');
+                shownAt = Date.now();
+                startCycle();
             }
-            function hide() {
+            function hide(granted) {
                 try { sessionStorage.removeItem(key); } catch (_) {}
                 if (!overlay) return;
-                overlay.classList.add('done');
-                setTimeout(function () { overlay.classList.remove('show', 'done'); }, 350);
+                if (!overlay.classList.contains('show') && !overlay.classList.contains('granted')) return;
+                stopCycle();
+                if (granted) {
+                    overlay.classList.add('granted');
+                    if (stateText) stateText.textContent = 'Access granted';
+                    for (var n = 0; n < steps.length; n++) steps[n].classList.add('on');
+                }
+                var wait = granted ? Math.max(0, 680 - (Date.now() - shownAt)) + 240 : 0;
+                finishTimer = setTimeout(function () {
+                    overlay.classList.add('done');
+                    finishTimer = setTimeout(function () {
+                        overlay.classList.remove('show', 'done', 'granted');
+                        finishTimer = null;
+                    }, 380);
+                }, wait);
             }
             window.__heroAdminUnlockOverlay = { show: show, hide: hide };
             var pending = false;
             try { pending = sessionStorage.getItem(key) === '1'; } catch (_) {}
             if (pending) {
                 show(false);
-                window.addEventListener('load', function () { setTimeout(hide, 900); }, { once: true });
-                setTimeout(hide, 8000);
+                window.addEventListener('load', function () { setTimeout(function () { hide(true); }, 900); }, { once: true });
+                setTimeout(function () { hide(true); }, 8000);
             }
         })();
     </script>
@@ -1207,6 +1321,7 @@
     <script src="js/29-familiarize.js?v=47d0f6c6bf1e3a61"></script>
     <script src="js/30-player-profiles.js?v=f8c5534d40ef7d7c"></script>
     <script src="js/31-rapid-cram.js?v=8c112f1e99dc6b95"></script>
+    <script src="js/32-post-quiz-survey.js?v=1"></script>
 </body>
 
 </html>

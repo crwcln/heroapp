@@ -581,7 +581,7 @@
                         setTimeout(() => location.reload(), 400);
                         return;
                     }
-                    setTimeout(() => { if (overlay) overlay.hide(); }, 500);
+                    setTimeout(() => { if (overlay) overlay.hide(true); }, 500);
                     onAdminUnlocked();
                     const lock = document.getElementById('admin-lock'), panel = document.getElementById('admin-panel');
                     if (lock) lock.classList.add('hidden');
