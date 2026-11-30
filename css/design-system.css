@@ -407,6 +407,29 @@ html.is-mobile .mobile-more-list button { white-space:normal; overflow-wrap:anyw
 @keyframes fam-reveal { 0%,100% { opacity:.45; transform:scale(.9); } 50% { opacity:1; transform:scale(1.08); } }
 @media(prefers-reduced-motion:reduce) { .marker-pin.fam-hit { animation:none; } .marker-pin.fam-reveal::before { animation:none; transform:none; } }
 
+#rapid-cram-view > .glass-panel > button { margin-bottom:16px; }
+.rc-setup-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.rc-setup-grid label { display:flex; flex-direction:column; gap:8px; color:var(--ink-500); font-size:12px; font-weight:700; }
+.rc-setup-grid select, .rc-notes textarea { width:100%; min-height:44px; padding:8px 12px; border:1px solid var(--line); border-radius:var(--hero-radius-control); color:var(--text-primary); background:var(--field); font:inherit; font-size:13px; }
+.rc-setup-grid select:focus-visible, .rc-notes textarea:focus-visible, .rc-cheat-sheet:focus-visible { outline:2px solid var(--sec); outline-offset:2px; }
+.rc-filters { display:flex; flex-wrap:wrap; gap:12px; margin-top:16px; }
+.rc-filters label { display:flex; align-items:center; gap:8px; min-height:44px; color:var(--ink-500); font-size:12px; font-weight:700; }
+.rc-filters input { accent-color:var(--sec); }
+.rc-notes { display:grid; gap:12px; margin-top:16px; }
+.rc-note-row { display:grid; gap:8px; }
+.rc-note-row label { color:var(--ink-500); font-size:12px; font-weight:700; }
+.rc-note-empty { margin:0; color:var(--ink-500); font-size:12px; line-height:1.6; }
+.marker-pin.rc-reveal { position:relative; z-index:1000; outline:2px solid var(--sec); outline-offset:3px; }
+#rc-drill-banner { position:absolute; z-index:1001; top:76px; left:50%; box-sizing:border-box; display:flex; max-width:calc(100vw - 24px); align-items:center; gap:8px; overflow:hidden; padding:8px 12px; border:1px solid var(--line); border-radius:999px; color:var(--ink-800); background:var(--field); box-shadow:var(--hero-shadow-popover); transform:translateX(-50%); white-space:nowrap; }
+#rc-drill-banner small { color:var(--ink-500); font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; font-variant-numeric:tabular-nums; }
+#rc-drill-banner strong { font-size:13px; font-weight:700; }
+#rc-drill-banner span { overflow:hidden; color:var(--sec); font-size:13px; font-weight:700; text-overflow:ellipsis; }
+.rc-summary-stats { display:flex; flex-wrap:wrap; gap:16px; margin:16px 0; color:var(--ink-500); font-size:12px; font-weight:700; font-variant-numeric:tabular-nums; }
+.rc-summary-label { margin:20px 0 8px; color:var(--ink-500); font-size:12px; font-weight:700; letter-spacing:.08em; text-align:left; text-transform:uppercase; }
+#rc-trouble-list { text-align:left; }
+.rc-cheat-sheet { max-height:240px; margin:0; overflow:auto; padding:16px; border:1px solid var(--line); border-radius:var(--hero-radius-control); color:var(--text-primary); background:var(--bg-base); font-family:var(--font-mono,monospace); font-size:12px; line-height:1.6; text-align:left; white-space:pre-wrap; font-variant-numeric:tabular-nums; }
+@media(max-width:640px) { .rc-setup-grid { grid-template-columns:1fr; } .rc-filters { flex-direction:column; gap:0; } #rc-drill-banner { flex-wrap:wrap; white-space:normal; } }
+
 #home-view > .glass-panel { border-top-width:1px; border-top-color:var(--line); }
 .daily-challenge-card, html.dark .daily-challenge-card { border-left-width:1px; border-left-color:var(--line); }
 #home-custom-cards > *, #home-custom-cards > *:hover { border-left-width:1px; border-left-color:var(--line); }
