@@ -112,7 +112,11 @@
                 if (typeof updateScoreDisplay === 'function') updateScoreDisplay(); else document.getElementById('q-score').innerText = points.toLocaleString();
                 findQueue.shift(); findBanner();
                 if (!findQueue.length) setTimeout(endQuizEarly, 900);
-            } else { quizStats[t.id].mistakes++; recordMiss(t.name); badInput(document.getElementById('find-banner')); showToast("Not that one. Try again!", 'error'); }
+            } else {
+                quizStats[t.id].mistakes++; recordMiss(t.name); badInput(document.getElementById('find-banner'));
+                const insult = typeof quizInsult === 'function' ? quizInsult() : '';
+                showToast(insult ? `Not that one. ${insult}` : 'Not that one. Try again!', 'error');
+            }
         }
         function findBanner() {
             let b = document.getElementById('find-banner');

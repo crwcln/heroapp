@@ -274,7 +274,8 @@
                 if (stat) stat.mistakes += 1;
                 if (typeof recordMiss === 'function') recordMiss(famName(target));
                 if (typeof badInput === 'function') badInput(document.getElementById('fam-drill-banner'));
-                showToast(sequence ? 'Wrong stop — keep the route in mind and try again.' : 'Not that one. Try again!', 'error');
+                const insult = typeof quizInsult === 'function' ? quizInsult() : '';
+                showToast(insult ? (sequence ? `Wrong stop — ${insult}` : `Not that one. ${insult}`) : (sequence ? 'Wrong stop — keep the route in mind and try again.' : 'Not that one. Try again!'), 'error');
                 famShowTargetOnce(famDrill.done === 0);
                 return;
             }

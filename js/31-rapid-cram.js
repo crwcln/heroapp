@@ -442,7 +442,8 @@
                     if (stat) stat.mistakes += 1;
                     if (typeof recordMiss === 'function') recordMiss(rcName(item.loc));
                     if (typeof badInput === 'function') badInput(document.getElementById('rc-drill-banner'));
-                    showToast('Not that one — add a note and it will come back.', 'error');
+                    const insult = typeof quizInsult === 'function' ? quizInsult() : '';
+                    showToast(insult ? `Not that one — ${insult} Add a note and it will come back.` : 'Not that one — add a note and it will come back.', 'error');
                     rcPaintMarkerStates();
                     rcShowCurrent(true);
                     rcDrillBanner();

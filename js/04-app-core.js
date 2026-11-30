@@ -926,7 +926,8 @@
                         if (solvedCount === activeQuizData.length) setTimeout(endQuizEarly, 1000);
                     } else {
                         quizStats[loc.id].mistakes++; badInput(input); recordMiss(loc.name);
-                        feedback.innerText = 'Incorrect';
+                        const insult = typeof quizInsult === 'function' ? quizInsult() : '';
+                        feedback.innerText = insult ? `Incorrect — ${insult}` : 'Incorrect';
                         feedback.className = 'text-xs font-bold text-rose-700 bg-rose-100 text-center block rounded p-1 animate-bounce-short';
                         input.value = ''; input.dataset.selectedId = '';
                         setTimeout(() => feedback.classList.add('hidden'), 1500);
