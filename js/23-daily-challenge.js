@@ -96,7 +96,7 @@
                 item.className = `flex justify-between items-center p-4 rounded-2xl border ${index === 0 ? 'bg-amber-50 dark:bg-amber-900/20 border-amber-200' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'}`;
                 const left = document.createElement('div'); left.className = 'flex items-center gap-3';
                 const rank = document.createElement('span'); rank.className = 'font-bold w-6 text-slate-400'; rank.textContent = `#${index + 1}`;
-                const name = document.createElement('span'); name.className = 'font-bold text-lg'; name.textContent = 'Guest'; left.append(rank, name);
+                const name = document.createElement('span'); name.className = 'font-bold text-lg'; name.textContent = row.name || 'Guest'; left.append(rank, name);
                 const right = document.createElement('div'); right.className = 'text-right';
                 const score = document.createElement('div'); score.className = 'font-black text-indigo-600 text-xl font-mono'; score.textContent = `${Number(row.score || 0).toLocaleString()} pts`;
                 const time = document.createElement('div'); time.className = 'text-xs text-slate-500'; time.textContent = `${Number(row.time || 0).toLocaleString()} sec`;
@@ -118,16 +118,17 @@
         const scoreRef = dailyCollection().doc(day).collection('guestScores').doc(uid);
         const progressRef = currentProgressRef();
         const hintsUsed = Object.values(quizStats).reduce((total, stat) => total + stat.hintsUsed.length, 0);
-        const score = finalScore, time = secondsElapsed;
+        const score = finalScore, time = secondsElapsed, name = getSubmittedName();
         const button = document.getElementById('submit-score-btn'); button.disabled = true; button.textContent = 'Saving…';
         db.runTransaction(async (transaction) => {
             const [scoreDoc, progressDoc] = await Promise.all([transaction.get(scoreRef), transaction.get(progressRef)]);
             const existing = scoreDoc.exists ? scoreDoc.data() : null;
             const better = !existing || score > Number(existing.score) || (score === Number(existing.score) && time < Number(existing.time));
             if (better) transaction.set(scoreRef, {
-                userId: uid, score, time, day, hints: hintsUsed, locations: activeQuizData.length, solved: solvedCount,
+                userId: uid, name, score, time, day, hints: hintsUsed, locations: activeQuizData.length, solved: solvedCount,
                 timestamp: firebase.firestore.FieldValue.serverTimestamp()
             });
+            else if (existing && existing.name !== name) transaction.update(scoreRef, { name, timestamp: firebase.firestore.FieldValue.serverTimestamp() });
             const progress = progressDoc.exists ? progressDoc.data() : {};
             if (progress.lastCompletedDay !== day && (!progress.lastCompletedDay || day > progress.lastCompletedDay)) {
                 const streak = progress.lastCompletedDay === previousDay(day) ? (Number(progress.currentStreak) || 0) + 1 : 1;
@@ -137,9 +138,20 @@
                 });
             }
             return better;
-        }).then((better) => {
+        }).then(async (better) => {
             button.disabled = false; button.innerHTML = '<i data-lucide="upload" class="w-4 h-4"></i> Save daily score'; if (window.lucide) lucide.createIcons();
-            showToast(better ? 'Daily score saved!' : 'You already have a better score for today.', better ? 'success' : 'info');
+            if (typeof window.appendProfileEntry === 'function') {
+                let streak = { currentStreak: 0, longestStreak: 0 };
+                try {
+                    const progressSnap = await currentProgressRef().get();
+                    if (progressSnap.exists) {
+                        const p = progressSnap.data();
+                        streak = { currentStreak: Number(p.currentStreak) || 0, longestStreak: Number(p.longestStreak) || 0 };
+                    }
+                } catch (_) {}
+                window.appendProfileEntry({ board: `Daily ${day}`, name, score, time, hints: hintsUsed, perfect: hintsUsed === 0 && solvedCount === activeQuizData.length, at: Date.now(), ...streak });
+            }
+            showToast(better ? `Daily score saved for ${name}!` : 'You already have a better score for today.', better ? 'success' : 'info');
             window.dispatchEvent(new Event('hero-score-saved'));
             updateCard();
             setTimeout(() => { switchView('leaderboard-view'); window.setDailyLeaderboardTab('daily'); }, 700);

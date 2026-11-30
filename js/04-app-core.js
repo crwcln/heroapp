@@ -389,7 +389,7 @@
                     item.className = `flex justify-between items-center p-4 rounded-2xl border ${idx === 0 ? 'bg-amber-50 dark:bg-amber-900/20 border-amber-200' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'}`;
                     const mins = String(Math.floor(entry.time / 60)).padStart(2, '0'), secs = String(entry.time % 60).padStart(2, '0');
                     item.innerHTML = `<div class="flex items-center gap-3"><span class="font-bold w-6 text-slate-400">#${idx+1}</span><div class="leaderboard-player-name font-bold text-lg"></div></div><div class="text-right"><div class="font-black text-indigo-600 text-xl font-mono">${Number(entry.score).toLocaleString()} <span class="text-xs">pts</span></div><div class="text-xs text-slate-500">${mins}:${secs}</div></div>`;
-                    item.querySelector('.leaderboard-player-name').textContent = 'Guest';
+                    item.querySelector('.leaderboard-player-name').textContent = entry.name || 'Guest';
                     list.appendChild(item);
                 });
             }, error => {
@@ -915,22 +915,37 @@
             fireConfetti();
         }
 
+        function getSubmittedName() {
+            const input = document.getElementById('submit-player-name');
+            const name = String(input ? input.value : '').replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24) || 'Guest';
+            if (input) input.value = name === 'Guest' ? '' : name;
+            localStorage.setItem('hero_player_name', name);
+            const profileName = document.getElementById('profile-name');
+            if (profileName && !profileName.value.trim()) profileName.value = name === 'Guest' ? '' : name;
+            return name;
+        }
+
         function submitScore() {
             if(!db || !userId) return showToast("Offline mode.", "error");
+            const name = getSubmittedName();
+            const perfect = activeQuizData.length > 0 && solvedCount === activeQuizData.length && Object.values(quizStats).every(q => q.solved && q.mistakes === 0 && q.hintsUsed.length === 0);
             const scoreRef = db.collection('artifacts').doc(appId).collection('public').doc('data').collection(QUIZZES[yearMode].lb).doc(userId);
             const payload = {
-                userId, score: finalScore, time: secondsElapsed, tour: QUIZZES[yearMode].label,
-                perfect: activeQuizData.length > 0 && solvedCount === activeQuizData.length && Object.values(quizStats).every(q => q.solved && q.mistakes === 0 && q.hintsUsed.length === 0),
+                userId, name, score: finalScore, time: secondsElapsed, tour: QUIZZES[yearMode].label, perfect,
                 timestamp: firebase.firestore.FieldValue.serverTimestamp()
             };
             scoreRef.get().then(snapshot => {
                 const previous = snapshot.exists ? snapshot.data() : null;
                 const better = !previous || finalScore > Number(previous.score) || (finalScore === Number(previous.score) && secondsElapsed < Number(previous.time));
-                if (!better) { showToast('You already have a better guest score for this tour.', 'info'); return false; }
+                if (!better) {
+                    if (previous.name === name) return false;
+                    return scoreRef.update({ name, timestamp: firebase.firestore.FieldValue.serverTimestamp() }).then(() => false);
+                }
                 return scoreRef.set(payload).then(() => true);
             }).then(saved => {
+                if (typeof window.appendProfileEntry === 'function') window.appendProfileEntry({ board: QUIZZES[yearMode].label, name, score: finalScore, time: secondsElapsed, perfect, hints: Object.values(quizStats).reduce((total, q) => total + q.hintsUsed.length, 0), at: Date.now() });
                 if (!saved) return;
-                showToast("Guest score saved!", "success");
+                showToast(`Score saved for ${name}!`, "success");
                 window.dispatchEvent(new Event('hero-score-saved'));
                 setTimeout(() => switchView('leaderboard-view'), 1000);
             }).catch(e => showToast(`Could not save score (${e.code || 'error'}).`, 'error'));
