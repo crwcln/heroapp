@@ -2,14 +2,67 @@
             quick: { label: 'Quick', reps: 3 },
             standard: { label: 'Standard', reps: 5 },
             deep: { label: 'Deep', reps: 10 },
-            missed: { label: 'Missed only', reps: 5 }
+            missed: { label: 'Missed only', reps: 5 },
+            palace: { label: 'Memory Palace', reps: 6 }
         };
         const famState = { tour: 'default', mode: 'standard', queue: [], index: 0, seen: {} };
-        const famDrill = { active: false, pending: false, target: null, key: '', reps: 5, done: 0, mode: 'standard', savedRandom: false };
+        const famDrill = { active: false, pending: false, target: null, key: '', reps: 5, done: 0, mode: 'standard', savedRandom: false, sequence: null, label: '' };
         const famMissKeyPattern = /^hero_miss_(default|twoyear)(?:_guest_.+)?$/;
         const famName = loc => String(loc && (loc.name || loc.title) || 'Unnamed place');
         const famKey = loc => famName(loc).trim().toLocaleLowerCase();
         const famIsDone = value => value === true || !!(value && value.done);
+        const famCoord = loc => ({ lat: Number(loc?.lat) || 0, lng: Number(loc?.lng) || 0 });
+        function famRouteOrder(items) {
+            const remaining = items.slice(), ordered = [];
+            let current = remaining.shift();
+            if (!current) return ordered;
+            ordered.push(current);
+            while (remaining.length) {
+                const from = famCoord(current);
+                let best = 0, bestDistance = Infinity;
+                remaining.forEach((loc, index) => {
+                    const to = famCoord(loc);
+                    const distance = Math.hypot((to.lat - from.lat) * 111, (to.lng - from.lng) * 111 * Math.cos(from.lat * Math.PI / 180));
+                    if (distance < bestDistance) { bestDistance = distance; best = index; }
+                });
+                current = remaining.splice(best, 1)[0];
+                ordered.push(current);
+            }
+            return ordered;
+        }
+        function famPalaceChunks(list) {
+            const groups = new Map();
+            list.forEach(loc => {
+                const label = String(loc.continent || loc.country || loc.region || loc.category || 'Unsorted');
+                if (!groups.has(label)) groups.set(label, []);
+                groups.get(label).push(loc);
+            });
+            const chunks = [];
+            [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0])).forEach(([label, places]) => {
+                const ordered = famRouteOrder(places);
+                for (let i = 0; i < ordered.length; i += FAM_MODES.palace.reps) {
+                    chunks.push({ label, stops: ordered.slice(i, i + FAM_MODES.palace.reps) });
+                }
+            });
+            return chunks;
+        }
+        function famCue(loc, index, label) {
+            const detail = loc.mnemonic || loc.fact || loc.hint || loc.region || loc.country || loc.category || label;
+            return `Stop ${index + 1} — picture ${famName(loc)} at ${detail}.`;
+        }
+        function famRenderStops(container, stops, label) {
+            if (!container) return;
+            const list = document.createElement('ol');
+            list.className = 'fam-stops';
+            stops.forEach((loc, index) => {
+                const item = document.createElement('li');
+                const name = document.createElement('strong');
+                name.textContent = famName(loc);
+                item.append(name, document.createTextNode(` — ${famCue(loc, index, label)}`));
+                list.append(item);
+            });
+            container.replaceChildren(list);
+        }
         function famReadMisses(mode) {
             const out = {};
             try {
@@ -38,6 +91,14 @@
         }
         function famSmartQueue(list, tour, famMode) {
             const misses = famReadMisses(tour), seen = famReadSeen(tour);
+            if (famMode === 'palace') {
+                const now = Date.now();
+                return famPalaceChunks(list).map((chunk, index) => {
+                    const key = `palace:${chunk.label}:${index}`;
+                    const state = seen[key] || {};
+                    return { chunk, key, index, due: Number(state.due) || 0, round: Number(state.round) || 0, done: !!state.done && Number(state.due || 0) > now };
+                }).filter(item => !item.done);
+            }
             return list.map((loc, index) => {
                 const key = famKey(loc), miss = misses[famName(loc)] || misses[key];
                 return { loc, key, index, missCount: Number(miss?.n) || 0, missTime: Number(miss?.t) || 0, done: famIsDone(seen[key]) };
@@ -59,7 +120,41 @@
         function famSyncModeChips() {
             document.querySelectorAll('#fam-mode-pick [data-fam-mode]').forEach(button => button.classList.toggle('on', button.dataset.famMode === famState.mode));
         }
+        function famRenderPalace() {
+            const total = famState.queue.length;
+            const current = famState.queue[famState.index];
+            famSetText('fam-progress', current ? `Leg ${famState.index + 1} of ${total} · ${current.chunk.stops.length} stops` : `${total} of ${total} learned`);
+            const track = document.getElementById('fam-track-fill');
+            if (track) track.style.width = `${total ? (current ? famState.index / total : 1) * 100 : 0}%`;
+            if (!current) {
+                famSetText('fam-category', 'Memory Palace complete');
+                famSetText('fam-name', total ? 'Every route recalled' : 'No places to practice');
+                famSetText('fam-region', total ? `${total} route${total === 1 ? '' : 's'} learned. Short chunks, ordered recall, and spaced returns make them stick.` : 'Add places to this tour first.');
+                famSetText('fam-reason', 'Completed routes come back after a short break.');
+                const emptyTip = document.getElementById('fam-tip');
+                if (emptyTip) emptyTip.replaceChildren();
+                famSetHidden('fam-drill-btn', true);
+                famSetHidden('fam-next-btn', true);
+                famSetHidden('fam-again-btn', true);
+                famSetHidden('fam-reset-btn', false);
+                famSetHidden('fam-quiz-btn', false);
+                return;
+            }
+            famSetText('fam-category', `Memory Palace · ${current.chunk.label}`);
+            famSetText('fam-name', `Leg ${famState.index + 1}: walk it, then recall it`);
+            famSetText('fam-region', `${current.chunk.stops.length} stops · grouped by ${current.chunk.label}, ordered by proximity`);
+            famSetText('fam-reason', current.due ? 'Spaced return — recall this route again before more time passes.' : 'New leg — picture the stops in order, then retrieve them without looking.');
+            famRenderStops(document.getElementById('fam-tip'), current.chunk.stops, current.chunk.label);
+            famSetText('fam-drill-btn', `Recall ${current.chunk.stops.length} stops`);
+            famSetText('fam-next-btn', famState.index === total - 1 ? 'Finish palace' : 'Next leg');
+            famSetHidden('fam-drill-btn', false);
+            famSetHidden('fam-next-btn', false);
+            famSetHidden('fam-again-btn', false);
+            famSetHidden('fam-reset-btn', true);
+            famSetHidden('fam-quiz-btn', true);
+        }
         function famRender() {
+            if (famState.mode === 'palace') return famRenderPalace();
             const total = famState.queue.length;
             const current = famState.queue[famState.index];
             const reps = FAM_MODES[famState.mode]?.reps || 5;
@@ -109,9 +204,12 @@
             }
             if (!banner) return;
             banner.innerHTML = '<small></small><strong></strong>';
-            banner.firstChild.textContent = `${FAM_MODES[famDrill.mode]?.label || 'Familiarize'} drill`;
+            const sequence = famDrill.sequence;
+            banner.firstChild.textContent = sequence ? `Memory Palace · ${famDrill.label}` : `${FAM_MODES[famDrill.mode]?.label || 'Familiarize'} drill`;
             const shown = famDrill.done === 0 ? ' · shown once' : '';
-            banner.lastChild.textContent = `Find ${famName(famDrill.target)} · ${famDrill.done}/${famDrill.reps}${shown}`;
+            banner.lastChild.textContent = sequence
+                ? `Recall the route in order · ${famDrill.done}/${sequence.length} stops`
+                : `Find ${famName(famDrill.target)} · ${famDrill.done}/${famDrill.reps}${shown}`;
             famRemoveBaseFindBanner();
             const solved = document.getElementById('q-solved'), total = document.getElementById('q-total');
             if (solved) solved.textContent = String(famDrill.done);
@@ -137,32 +235,46 @@
         }
         function famFinishDrill(marker) {
             const target = famDrill.target;
+            const sequence = famDrill.sequence;
             famDrill.active = false;
             famDrill.pending = false;
             const seen = famReadSeen(famState.tour);
-            const previous = seen[famDrill.key] || {};
-            seen[famDrill.key] = { done: true, reps: Math.max(Number(previous.reps) || 0, famDrill.reps), last: Date.now(), mode: famDrill.mode };
+            if (sequence) {
+                sequence.forEach(loc => {
+                    const key = famKey(loc), previous = seen[key] || {};
+                    seen[key] = { done: true, reps: Math.max(Number(previous.reps) || 0, sequence.length), last: Date.now(), mode: 'palace' };
+                });
+                const previousLeg = seen[famDrill.key] || {}, round = Number(previousLeg.round) || 0;
+                seen[famDrill.key] = { done: true, round: round + 1, last: Date.now(), due: Date.now() + Math.min(30, (round + 1) * 5) * 60000, mode: 'palace' };
+            } else {
+                const previous = seen[famDrill.key] || {};
+                seen[famDrill.key] = { done: true, reps: Math.max(Number(previous.reps) || 0, famDrill.reps), last: Date.now(), mode: famDrill.mode };
+            }
             famWriteSeen(famState.tour, seen);
             famState.seen = seen;
-            famState.index += 1;
+            if (sequence) {
+                famState.queue = famSmartQueue(famSourceList(famState.tour), famState.tour, 'palace');
+                famState.index = 0;
+            } else famState.index += 1;
             if (marker && marker.setIcon && typeof L !== 'undefined') marker.setIcon(L.divIcon({ className: 'custom-div-icon', html: "<div class='marker-pin solved'></div>", iconSize: [26, 26], iconAnchor: [13, 13] }));
             setTimeout(() => {
                 famRemoveBanner();
                 if (typeof timerInterval !== 'undefined') clearInterval(timerInterval);
                 switchView('familiarize-view');
                 famRender();
-                showToast(`Familiar with ${famName(target)}.`, 'success');
+                showToast(sequence ? `Route recalled — ${sequence.length} stops. It will return in a few minutes.` : `Familiar with ${famName(target)}.`, 'success');
             }, 650);
         }
         function famDrillClick(marker, loc) {
-            const target = famDrill.target;
+            const sequence = famDrill.sequence;
+            const target = sequence ? sequence[famDrill.done] : famDrill.target;
             if (!target || marker._famDone) return;
             if (loc.id !== target.id) {
                 const stat = quizStats[target.id];
                 if (stat) stat.mistakes += 1;
                 if (typeof recordMiss === 'function') recordMiss(famName(target));
                 if (typeof badInput === 'function') badInput(document.getElementById('fam-drill-banner'));
-                showToast('Not that one. Try again!', 'error');
+                showToast(sequence ? 'Wrong stop — keep the route in mind and try again.' : 'Not that one. Try again!', 'error');
                 famShowTargetOnce(famDrill.done === 0);
                 return;
             }
@@ -180,7 +292,7 @@
                 setTimeout(() => pin.classList.remove('fam-hit'), 180);
             }
             famDrillBanner();
-            if (famDrill.done >= famDrill.reps) {
+            if (famDrill.done >= (sequence ? sequence.length : famDrill.reps)) {
                 marker._famDone = true;
                 famFinishDrill(marker);
             }
@@ -253,6 +365,20 @@
             const current = famState.queue[famState.index];
             if (!current) return;
             if (!famBaseStartQuiz) return showToast('The quiz is not ready yet.', 'error');
+            famDrill.sequence = null;
+            famDrill.label = '';
+            if (famState.mode === 'palace' && current.chunk) {
+                famDrill.sequence = current.chunk.stops;
+                famDrill.label = current.chunk.label;
+                famDrill.target = current.chunk.stops[0];
+                famDrill.key = current.key;
+                famDrill.reps = current.chunk.stops.length;
+                famDrill.done = 0;
+                famDrill.mode = 'palace';
+                famDrill.pending = true;
+                startQuiz(famState.tour);
+                return;
+            }
             famDrill.target = current.loc;
             famDrill.key = current.key;
             famDrill.reps = FAM_MODES[famState.mode]?.reps || 5;

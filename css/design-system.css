@@ -375,6 +375,9 @@ html.dark .fam-reason { color: var(--sec); }
 .fam-name { margin: 0; font-size: clamp(24px, 4vw, 32px); line-height: 1.15; }
 .fam-meta { margin: 8px 0 0; color: var(--ink-500); font-size: 13px; font-weight: 600; }
 .fam-tip { min-height: 20px; margin: 16px 0 0; color: var(--ink-500); font-size: 12px; line-height: 1.6; }
+.fam-stops { margin: 12px 0 0; padding-left: 22px; color: var(--ink-500); font-size: 12px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+.fam-stops li { padding: 2px 0; }
+.fam-stops strong { color: var(--text-primary); font-weight: 700; }
 .fam-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
 .fam-actions button { min-height: 44px; }
 .fam-track { height: 4px; margin-top: 16px; overflow: hidden; border-radius: 999px; background: rgba(var(--brand-rgb),.12); }
