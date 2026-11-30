@@ -30,6 +30,13 @@
         el.classList.toggle('text-slate-500', !error);
     }
 
+    function setProfileSetConfirmation(message) {
+        const el = $('profile-set-confirmation');
+        if (!el) return;
+        el.textContent = message ? `✓ ${message}` : '';
+        el.classList.toggle('hidden', !message);
+    }
+
     function setBusy(on) {
         ['profile-save-btn', 'profile-load-btn'].forEach(id => { const el = $(id); if (el) el.disabled = on; });
     }
@@ -141,6 +148,7 @@
     }
 
     window.savePlayerProfile = async function () {
+        setProfileSetConfirmation('');
         const password = ($('profile-password') || {}).value || '';
         const confirm = ($('profile-confirm') || {}).value || '';
         if (password !== confirm) return setStatus('Passwords do not match.', true);
@@ -160,14 +168,16 @@
             $('profile-password').value = '';
             $('profile-confirm').value = '';
             await renderProfile(hash);
-            setStatus('Profile saved on this device. Enter this password anywhere to load it.');
-            showToast('Profile password set.', 'success');
+            setStatus(`Password set for ${name}. Enter it anywhere to load this profile.`);
+            setProfileSetConfirmation(`Password set for ${name}. Save it — there is no recovery.`);
+            showToast(`Password set for ${name}. Save it — no recovery.`, 'success');
         } catch (error) {
             setStatus(`Could not save profile (${error.code || 'error'}).`, true);
         } finally { setBusy(false); }
     };
 
     window.loadPlayerProfile = async function () {
+        setProfileSetConfirmation('');
         const password = ($('profile-password') || {}).value || '';
         if (!db || !userId) return setStatus('Profiles are unavailable while offline.', true);
         let hash;
@@ -188,6 +198,7 @@
     };
 
     window.forgetPlayerProfile = function () {
+        setProfileSetConfirmation('');
         localStorage.removeItem(HASH_KEY);
         const details = $('profile-details');
         if (details) details.classList.add('hidden');
@@ -232,5 +243,9 @@
         const submitName = $('submit-player-name');
         const savedName = localStorage.getItem(NAME_KEY) || '';
         if (submitName && !submitName.value && savedName && savedName !== 'Guest') submitName.value = savedName;
+        ['profile-password', 'profile-confirm'].forEach(id => {
+            const input = $(id);
+            if (input) input.addEventListener('input', () => setProfileSetConfirmation(''));
+        });
     });
 })();

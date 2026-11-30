@@ -237,6 +237,11 @@
         
         document.addEventListener('DOMContentLoaded', () => {
             const moreNav = document.getElementById('nav-more');
+            const nameInput = document.getElementById('submit-player-name');
+            if (nameInput) nameInput.addEventListener('input', () => {
+                const confirmation = document.getElementById('submit-name-confirmation');
+                if (confirmation) confirmation.classList.add('hidden');
+            });
             document.addEventListener('click', event => { if (moreNav && moreNav.open && !moreNav.contains(event.target)) moreNav.open = false; });
             document.addEventListener('keydown', event => { if (event.key === 'Escape' && moreNav) moreNav.open = false; });
             initFirebase();
@@ -363,6 +368,36 @@
             }
         }
 
+        function leaderboardDisplayNames(rows) {
+            const seen = new Map(), used = new Set();
+            return rows.map(row => {
+                const base = String(row && row.name || 'Guest');
+                const key = base.toLocaleLowerCase();
+                let suffix = (seen.get(key) || 0) + 1;
+                seen.set(key, suffix);
+                let display = suffix > 1 ? `${base} ${suffix}` : base;
+                while (used.has(display.toLocaleLowerCase())) {
+                    suffix += 1;
+                    seen.set(key, suffix);
+                    display = `${base} ${suffix}`;
+                }
+                used.add(display.toLocaleLowerCase());
+                return display;
+            });
+        }
+        window.heroLeaderboardDisplayNames = leaderboardDisplayNames;
+
+        function confirmLeaderboardName(name, savedScore) {
+            const label = `${name} submitted to the leaderboard.`;
+            const el = document.getElementById('submit-name-confirmation');
+            if (el) {
+                el.textContent = `✓ ${label}`;
+                el.classList.remove('hidden');
+            }
+            showToast(savedScore ? `Score saved — ${label}` : label, 'success');
+        }
+        window.confirmLeaderboardName = confirmLeaderboardName;
+
         function loadLeaderboard() {
             const list = document.getElementById('leaderboard-list');
             if (!list) return;
@@ -384,12 +419,13 @@
                 
                 if (data.length === 0) return list.innerHTML = '<p class="text-center text-slate-500 italic py-8">No scores yet. Be the first!</p>';
 
-                data.slice(0, 50).forEach((entry, idx) => {
+                const top = data.slice(0, 50), displayNames = leaderboardDisplayNames(top);
+                top.forEach((entry, idx) => {
                     const item = document.createElement('div');
                     item.className = `flex justify-between items-center p-4 rounded-2xl border ${idx === 0 ? 'bg-amber-50 dark:bg-amber-900/20 border-amber-200' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'}`;
                     const mins = String(Math.floor(entry.time / 60)).padStart(2, '0'), secs = String(entry.time % 60).padStart(2, '0');
                     item.innerHTML = `<div class="flex items-center gap-3"><span class="font-bold w-6 text-slate-400">#${idx+1}</span><div class="leaderboard-player-name font-bold text-lg"></div></div><div class="text-right"><div class="font-black text-indigo-600 text-xl font-mono">${Number(entry.score).toLocaleString()} <span class="text-xs">pts</span></div><div class="text-xs text-slate-500">${mins}:${secs}</div></div>`;
-                    item.querySelector('.leaderboard-player-name').textContent = entry.name || 'Guest';
+                    item.querySelector('.leaderboard-player-name').textContent = displayNames[idx];
                     list.appendChild(item);
                 });
             }, error => {
@@ -944,8 +980,9 @@
                 return scoreRef.set(payload).then(() => true);
             }).then(saved => {
                 if (typeof window.appendProfileEntry === 'function') window.appendProfileEntry({ board: QUIZZES[yearMode].label, name, score: finalScore, time: secondsElapsed, perfect, hints: Object.values(quizStats).reduce((total, q) => total + q.hintsUsed.length, 0), at: Date.now() });
+                if (typeof window.confirmLeaderboardName === 'function') window.confirmLeaderboardName(name, saved);
+                else showToast(`Score saved for ${name}!`, 'success');
                 if (!saved) return;
-                showToast(`Score saved for ${name}!`, "success");
                 window.dispatchEvent(new Event('hero-score-saved'));
                 setTimeout(() => switchView('leaderboard-view'), 1000);
             }).catch(e => showToast(`Could not save score (${e.code || 'error'}).`, 'error'));

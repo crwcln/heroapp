@@ -91,12 +91,14 @@
             list.setAttribute('aria-busy', 'false');
             list.innerHTML = '';
             if (!rows.length) { list.innerHTML = '<p class="text-center text-slate-500 italic py-8">No scores yet. Be the first Hero today!</p>'; return; }
-            rows.slice(0, 50).forEach((row, index) => {
+            const top = rows.slice(0, 50);
+            const displayNames = typeof window.heroLeaderboardDisplayNames === 'function' ? window.heroLeaderboardDisplayNames(top) : top.map(row => row.name || 'Guest');
+            top.forEach((row, index) => {
                 const item = document.createElement('div');
                 item.className = `flex justify-between items-center p-4 rounded-2xl border ${index === 0 ? 'bg-amber-50 dark:bg-amber-900/20 border-amber-200' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'}`;
                 const left = document.createElement('div'); left.className = 'flex items-center gap-3';
                 const rank = document.createElement('span'); rank.className = 'font-bold w-6 text-slate-400'; rank.textContent = `#${index + 1}`;
-                const name = document.createElement('span'); name.className = 'font-bold text-lg'; name.textContent = row.name || 'Guest'; left.append(rank, name);
+                const name = document.createElement('span'); name.className = 'font-bold text-lg'; name.textContent = displayNames[index]; left.append(rank, name);
                 const right = document.createElement('div'); right.className = 'text-right';
                 const score = document.createElement('div'); score.className = 'font-black text-indigo-600 text-xl font-mono'; score.textContent = `${Number(row.score || 0).toLocaleString()} pts`;
                 const time = document.createElement('div'); time.className = 'text-xs text-slate-500'; time.textContent = `${Number(row.time || 0).toLocaleString()} sec`;
@@ -151,7 +153,8 @@
                 } catch (_) {}
                 window.appendProfileEntry({ board: `Daily ${day}`, name, score, time, hints: hintsUsed, perfect: hintsUsed === 0 && solvedCount === activeQuizData.length, at: Date.now(), ...streak });
             }
-            showToast(better ? `Daily score saved for ${name}!` : 'You already have a better score for today.', better ? 'success' : 'info');
+            if (typeof window.confirmLeaderboardName === 'function') window.confirmLeaderboardName(name, better);
+            else showToast(better ? `Daily score saved for ${name}!` : 'You already have a better score for today.', better ? 'success' : 'info');
             window.dispatchEvent(new Event('hero-score-saved'));
             updateCard();
             setTimeout(() => { switchView('leaderboard-view'); window.setDailyLeaderboardTab('daily'); }, 700);
