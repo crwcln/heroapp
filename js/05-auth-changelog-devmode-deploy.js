@@ -896,10 +896,13 @@ async function resetVisitCounter() {
         };
         moveMobileTabIndicator(currentMobileViewId());
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => moveMobileTabIndicator(currentMobileViewId()));
-        if ('ResizeObserver' in window && bar) {
-            const tabResizeObserver = new ResizeObserver(() => moveMobileTabIndicator(currentMobileViewId()));
-            tabResizeObserver.observe(bar);
-            bar.querySelectorAll('button[data-tab]').forEach(button => tabResizeObserver.observe(button));
+        if ('ResizeObserver' in window) {
+            const tabBar = document.getElementById('mobile-tabbar');
+            if (tabBar) {
+                const tabResizeObserver = new ResizeObserver(() => moveMobileTabIndicator(currentMobileViewId()));
+                tabResizeObserver.observe(tabBar);
+                tabBar.querySelectorAll('button[data-tab]').forEach(button => tabResizeObserver.observe(button));
+            }
         }
 
         // ================= BOOT COVER =================

@@ -229,6 +229,9 @@
             return { shield, spotlight, card };
         }
         function tutShow() {
+            if (!TUT.length) return;
+            if (!Number.isFinite(tutI)) tutI = 0;
+            tutI = Math.max(0, Math.min(tutI, TUT.length - 1));
             const sequence = ++tutSequence, step = TUT[tutI], last = tutI === TUT.length - 1;
             const { shield, spotlight, card } = tutEnsureUI();
             const reveal = () => {
