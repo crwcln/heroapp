@@ -792,6 +792,20 @@
 
                 let activeDropdownIndex = -1;
 
+                const positionDropdown = () => {
+                    if (dropdownList.classList.contains('hidden')) return;
+                    const clip = searchWrap.closest('.leaflet-container') || document.documentElement;
+                    const clipRect = clip.getBoundingClientRect();
+                    const wrapRect = searchWrap.getBoundingClientRect();
+                    const below = clipRect.bottom - wrapRect.bottom - 8;
+                    const above = wrapRect.top - clipRect.top - 8;
+                    const openUp = below < 160 && above > below;
+                    const room = openUp ? above : below;
+                    const preferredMax = window.innerWidth <= 640 ? 170 : 150;
+                    dropdownList.classList.toggle('open-up', openUp);
+                    dropdownList.style.maxHeight = `${Math.max(0, Math.min(preferredMax, room))}px`;
+                };
+
                 const populateList = (filterText = '') => {
                     dropdownList.innerHTML = '';
                     activeDropdownIndex = -1;
@@ -828,8 +842,8 @@
                     }
                 };
 
-                input.onfocus = () => { populateList(input.value); dropdownList.classList.remove('hidden'); };
-                input.oninput = (e) => { populateList(e.target.value); dropdownList.classList.remove('hidden'); input.dataset.selectedId = ''; };
+                input.onfocus = () => { populateList(input.value); dropdownList.classList.remove('hidden'); positionDropdown(); };
+                input.oninput = (e) => { populateList(e.target.value); dropdownList.classList.remove('hidden'); positionDropdown(); input.dataset.selectedId = ''; };
                 
                 input.onkeydown = (e) => {
                     const items = dropdownList.querySelectorAll('.combo-item');

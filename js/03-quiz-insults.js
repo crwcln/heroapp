@@ -75,6 +75,18 @@
         return LABELS[valid(tone)];
     }
 
+    function toneIndex(tone) {
+        return ORDER.indexOf(valid(tone));
+    }
+
+    window.quizInsultToneAt = function quizInsultToneAt(index) {
+        return ORDER[Math.max(0, Math.min(ORDER.length - 1, Number(index) || 0))];
+    };
+
+    window.quizInsultToneLabel = function quizInsultToneLabel(tone) {
+        return label(tone);
+    };
+
     function effective() {
         return ORDER[Math.min(ORDER.indexOf(valid(publicTone)), ORDER.indexOf(adminMax))];
     }
@@ -93,12 +105,21 @@
 
     function sync() {
         window.quizInsultMode = effective();
-        const adminSelect = document.getElementById('quiz-insult-tone');
-        if (adminSelect && document.activeElement !== adminSelect) adminSelect.value = adminMax;
-        const publicSelect = document.getElementById('public-insult-tone');
-        if (publicSelect) {
-            Array.from(publicSelect.options).forEach(option => { option.disabled = ORDER.indexOf(option.value) > ORDER.indexOf(adminMax); });
-            if (document.activeElement !== publicSelect) publicSelect.value = publicTone;
+        const adminSlider = document.getElementById('quiz-insult-tone');
+        if (adminSlider) {
+            adminSlider.value = String(toneIndex(adminMax));
+            const adminLabel = document.getElementById('quiz-insult-tone-label');
+            if (adminLabel) adminLabel.textContent = label(adminMax);
+        }
+        const publicSlider = document.getElementById('public-insult-tone');
+        if (publicSlider) {
+            const cap = toneIndex(adminMax);
+            const shownTone = ORDER[Math.min(toneIndex(publicTone), cap)];
+            publicSlider.max = String(cap);
+            publicSlider.disabled = cap === 0;
+            publicSlider.value = String(toneIndex(shownTone));
+            const publicLabel = document.getElementById('public-insult-tone-label');
+            if (publicLabel) publicLabel.textContent = label(shownTone);
         }
         if (document.getElementById('public-insult-status')) {
             const active = label(window.quizInsultMode);
@@ -138,9 +159,9 @@
     };
 
     window.saveQuizInsultTone = async function saveQuizInsultTone() {
-        const select = document.getElementById('quiz-insult-tone');
-        if (!select) return;
-        const mode = valid(select.value);
+        const slider = document.getElementById('quiz-insult-tone');
+        if (!slider) return;
+        const mode = valid(window.quizInsultToneAt(Number(slider.value)));
         const ref = toneRef();
         if (!ref) return setStatus('quiz-insult-tone-status', 'Settings are not connected yet.', true);
         try {

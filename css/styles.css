@@ -31,6 +31,7 @@ body, html { margin: 0; padding: 0; height: 100%; overflow: hidden; background-c
 
         /* Custom Search Dropdown */
         .custom-combo-list { max-height: 150px; overflow-y: auto; position: absolute; width: 100%; background: white; border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); z-index: 1050; margin-top: 4px; }
+        .custom-combo-list.open-up { top: auto; bottom: calc(100% + 4px); margin-top: 0; margin-bottom: 0; }
         .dark .custom-combo-list { background: #1e293b; border-color: #334155; color: white; }
         .combo-item { padding: 8px 12px; font-size: 13px; transition: background 0.1s; border-bottom: 1px solid #f1f5f9; cursor: pointer; }
         .dark .combo-item { border-bottom-color: #334155; }

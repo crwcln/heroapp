@@ -74,6 +74,8 @@ button.cm-btn.go:hover:not(:disabled), .daily-challenge-actions button:first-chi
 button.cm-btn.ghost { border:1px solid var(--line); background:var(--field); color:var(--ink-800,#243047); }
 button.cm-btn.ghost:hover:not(:disabled) { border-color:rgba(var(--sec-rgb),.56); background:rgba(var(--sec-rgb),.08); }
 button.cm-btn:disabled, button[disabled], [role="button"][aria-disabled="true"] { cursor:not-allowed; opacity:.52; filter:none; }
+.tone-slider { width:100%; accent-color:var(--sec); cursor:pointer; }
+.tone-slider:disabled { cursor:not-allowed; opacity:.52; }
 :where(button,a,[role="button"],summary,input,select,textarea,[tabindex]):focus-visible { outline:2px solid var(--sec); outline-offset:3px; }
 
 /* Cards and repeated rows use the same edge and hover language. */
