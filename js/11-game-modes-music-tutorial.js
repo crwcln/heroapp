@@ -1,7 +1,9 @@
 // ================= GAME MODES + WEAK SPOTS =================
         let gameMode = localStorage.getItem('hero_gm') === 'find' ? 'find' : 'identify', findQueue = [];
         let missGuestUid = '', missSyncUnsub = null, missSyncBusy = false;
+        let missCloud = {}, missSyncTimer = null, missRetryTimer = null, missQuotaUntil = 0;
         const missModes = ['default', 'twoyear'];
+        const missSyncDelay = 1200, missQuotaCooldown = 60000;
         const missKey = (mode = yearMode, uid = missGuestUid) => uid ? `hero_miss_${mode}_guest_${uid}` : 'hero_miss_' + mode;
         const readMiss = (mode, uid) => { try { return JSON.parse(localStorage.getItem(missKey(mode, uid))) || {}; } catch (e) { return {}; } };
         const writeMiss = (mode, value, uid = missGuestUid) => localStorage.setItem(missKey(mode, uid), JSON.stringify(value || {}));
@@ -17,14 +19,33 @@
         };
         const sameMiss = (a, b) => JSON.stringify(Object.entries(a || {}).sort(([x], [y]) => x.localeCompare(y))) === JSON.stringify(Object.entries(b || {}).sort(([x], [y]) => x.localeCompare(y)));
         const missDoc = uid => db.collection('artifacts').doc(appId).collection('public').doc('data').collection('memberStats').doc(uid);
+        const isMissQuotaError = error => String((error && (error.code || error.message)) || '').includes('resource-exhausted');
+        function scheduleMissRetry() {
+            if (missRetryTimer || Date.now() >= missQuotaUntil) return;
+            missRetryTimer = setTimeout(() => {
+                missRetryTimer = null;
+                reconcileMisses(missGuestUid, missCloud);
+            }, missQuotaCooldown);
+        }
+        function scheduleMissSync() {
+            if (!missGuestUid || !window.__heroCanAccessApp || Date.now() < missQuotaUntil) return;
+            clearTimeout(missSyncTimer);
+            missSyncTimer = setTimeout(() => {
+                missSyncTimer = null;
+                reconcileMisses(missGuestUid, missCloud);
+            }, missSyncDelay);
+        }
         function reconcileMisses(uid, cloud = {}) {
             if (!uid || uid !== missGuestUid || missSyncBusy || !window.__heroCanAccessApp) return;
+            missCloud = cloud && typeof cloud === 'object' ? cloud : {};
+            if (Date.now() < missQuotaUntil) { scheduleMissRetry(); return; }
             const importingLegacy = localStorage.getItem('hero_miss_legacy_imported') !== '1';
             const local = Object.fromEntries(missModes.map(mode => [mode, mergeMiss(readMiss(mode, uid), importingLegacy ? readMiss(mode, '') : {})]));
             const fields = { default: 'missesOneYear', twoyear: 'missesTwoYear' };
             const merged = Object.fromEntries(missModes.map(mode => [mode, mergeMiss(cloud[fields[mode]], local[mode])]));
             missModes.forEach(mode => writeMiss(mode, merged[mode], uid));
-            const changed = importingLegacy || !cloud.userId || missModes.some(mode => !sameMiss(merged[mode], cloud[fields[mode]]));
+            if (importingLegacy) localStorage.setItem('hero_miss_legacy_imported', '1');
+            const changed = !cloud.userId || missModes.some(mode => !sameMiss(merged[mode], cloud[fields[mode]]));
             if (!changed) return;
             missSyncBusy = true;
             db.runTransaction(async transaction => {
@@ -37,43 +58,44 @@
                 return next;
             }).then(next => {
                 if (uid !== missGuestUid) return;
+                missCloud = { ...missCloud, userId: uid, missesOneYear: next.default, missesTwoYear: next.twoyear };
                 missModes.forEach(mode => writeMiss(mode, next[mode], uid));
-                localStorage.setItem('hero_miss_legacy_imported', '1');
                 missBadge(); renderReview();
-            }).catch(error => console.warn('Could not sync weak spots for this guest session:', error)).finally(() => { missSyncBusy = false; });
+            }).catch(error => {
+                if (isMissQuotaError(error)) {
+                    missQuotaUntil = Date.now() + missQuotaCooldown;
+                    scheduleMissRetry();
+                }
+                console.warn('Could not sync weak spots for this guest session:', error);
+            }).finally(() => { missSyncBusy = false; });
         }
         function syncGuestWeakSpots(event) {
             const detail = event?.detail || {};
             const uid = detail.authorized && detail.user ? detail.user.uid : '';
             if (uid === missGuestUid) return;
             if (missSyncUnsub) missSyncUnsub();
+            clearTimeout(missSyncTimer); clearTimeout(missRetryTimer);
             missSyncUnsub = null; missGuestUid = uid; missSyncBusy = false;
+            missSyncTimer = null; missRetryTimer = null; missQuotaUntil = 0; missCloud = {};
             missBadge(); renderReview();
             if (!uid || !window.__heroCanAccessApp) return;
             missSyncUnsub = missDoc(uid).onSnapshot(snapshot => {
                 if (uid !== missGuestUid) return;
                 reconcileMisses(uid, snapshot.exists ? snapshot.data() : {});
-            }, error => console.warn('Could not load weak spots for this guest session:', error));
+            }, error => {
+                if (isMissQuotaError(error)) {
+                    missQuotaUntil = Date.now() + missQuotaCooldown;
+                    scheduleMissRetry();
+                }
+                console.warn('Could not load weak spots for this guest session:', error);
+            });
         }
         window.addEventListener('hero-auth-state', syncGuestWeakSpots);
         function recordMiss(name) {
             const mode = yearMode, uid = missGuestUid, local = getMiss();
             local[name] = { n: ((local[name] && local[name].n) || 0) + 1, t: Date.now() };
             writeMiss(mode, local, uid); missBadge();
-            if (!uid || !window.__heroCanAccessApp) return;
-            const fields = { default: 'missesOneYear', twoyear: 'missesTwoYear' }, ref = missDoc(uid);
-            db.runTransaction(async transaction => {
-                const snapshot = await transaction.get(ref), data = snapshot.exists ? snapshot.data() : {};
-                const next = { ...data[fields[mode]] }, previous = next[name] || {};
-                next[name] = { n: Math.max((Number(previous.n) || 0) + 1, Number(local[name].n) || 0), t: Math.max(Number(previous.t) || 0, Number(local[name].t) || 0) };
-                transaction.set(ref, {
-                    userId: uid, missesOneYear: mode === 'default' ? next : (data.missesOneYear || {}),
-                    missesTwoYear: mode === 'twoyear' ? next : (data.missesTwoYear || {}),
-                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-                }, { merge: true });
-                return next;
-            }).then(next => { if (uid === missGuestUid) writeMiss(mode, next, uid); })
-                .catch(error => console.warn('Could not save a weak spot for this guest session:', error));
+            scheduleMissSync();
         }
         const topMissed = () => Object.entries(getMiss()).sort((a, b) => b[1].n - a[1].n || b[1].t - a[1].t).slice(0, 12);
         function missBadge() { const n = Object.keys(getMiss()).length; document.getElementById('miss-count').textContent = n ? `(${n})` : ''; }
@@ -87,6 +109,8 @@
         async function clearMisses() {
             const uid = missGuestUid, message = uid ? 'This clears the missed places for this tour from this browser’s guest session.' : 'This forgets your missed places for this quiz on this device.';
             if (!(await customConfirm({ title: 'Clear weak spots?', message, confirmText: 'Clear', danger: true }))) return;
+            clearTimeout(missSyncTimer); clearTimeout(missRetryTimer);
+            missSyncTimer = null; missRetryTimer = null; missQuotaUntil = 0;
             if (uid && window.__heroCanAccessApp) {
                 const mode = yearMode, fields = { default: 'missesOneYear', twoyear: 'missesTwoYear' }, ref = missDoc(uid);
                 try {
