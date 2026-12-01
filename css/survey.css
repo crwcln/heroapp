@@ -1,4 +1,4 @@
-/* ===== Post-round survey ===== */
+/* ===== Scheduled class survey ===== */
 .pq-survey { margin: 0 0 24px; padding: 24px; border: 1px solid var(--line); border-radius: 20px; background: rgba(var(--brand-rgb), .045); text-align: left; }
 html.dark .pq-survey { background: rgba(var(--brand-rgb), .10); }
 .pq-head { margin-bottom: 20px; }
@@ -30,7 +30,7 @@ html.dark .pq-choice b { color: var(--ink-50, #f4f5f8); }
 .pq-score span { display: grid; place-items: center; height: 38px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: var(--ink-700, #2b3648); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; transition: border-color .14s ease, background .14s ease, color .14s ease; }
 html.dark .pq-score span { color: var(--ink-100, #dbe2ee); }
 .pq-score:hover span { border-color: rgba(var(--brand-rgb), .5); }
-.pq-score input:checked + span { border-color: var(--brand-600); background: var(--brand-600); color: #fff; }
+.pq-score input:checked + span { border-color: var(--brand-700); background: var(--brand-700); color: #fff; }
 .pq-score input:focus-visible + span { outline: 2px solid var(--brand-500); outline-offset: 2px; }
 .pq-scale-ends { display: flex; justify-content: space-between; margin-top: 6px; color: var(--ink-500); font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 
@@ -43,7 +43,7 @@ html.dark .pq-error { color: #fda4b4; }
 
 .pq-actions { display: flex; gap: 8px; align-items: center; }
 .pq-btn { min-height: 40px; padding: 0 18px; border-radius: 11px; border: 1px solid transparent; font-size: 12px; font-weight: 700; letter-spacing: .02em; cursor: pointer; transition: transform .14s ease, filter .14s ease, background .14s ease, border-color .14s ease; }
-.pq-btn.primary { background: linear-gradient(135deg, var(--brand-600), var(--brand-500)); color: #fff; box-shadow: 0 8px 18px -10px rgba(var(--brand-rgb), .7); }
+.pq-btn.primary { background: var(--brand-700); color: #fff; box-shadow: 0 8px 18px -10px rgba(var(--brand-rgb), .7); }
 .pq-btn.primary:hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-1px); }
 .pq-btn.primary:disabled { opacity: .6; cursor: progress; }
 .pq-btn.ghost { border-color: var(--line); background: transparent; color: var(--ink-500); }
@@ -51,6 +51,7 @@ html.dark .pq-error { color: #fda4b4; }
 html.dark .pq-btn.ghost:hover:not(:disabled) { color: var(--brand-300); }
 
 .pq-thanks { display: flex; align-items: center; gap: 12px; padding: 16px; border: 1px solid rgba(76, 183, 130, .4); border-radius: 14px; background: rgba(76, 183, 130, .1); text-align: left; }
+.pq-thanks.hidden { display: none; }
 .pq-thanks-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: rgba(76, 183, 130, .16); color: #1f7a4d; }
 html.dark .pq-thanks-mark { color: #8fe9c0; }
 .pq-thanks-mark svg { width: 18px; height: 18px; }
@@ -121,9 +122,79 @@ html.dark .sq-response-text { color: var(--ink-100, #dbe2ee); }
 .sq-del:hover { border-color: rgba(235, 87, 87, .5); color: #c03434; }
 .sq-del:disabled { opacity: .55; cursor: progress; }
 
+.sq-schedule-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 10px; }
+.sq-schedule-grid input { width: 100%; }
+.sq-schedule-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sq-schedule-status { margin-left: auto; color: var(--ink-500); font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.sq-schedule-status.is-open { color: #1f7a4d; }
+html.dark .sq-schedule-status.is-open { color: #8fe9c0; }
+.sq-schedule-status.is-scheduled { color: var(--brand-700); }
+html.dark .sq-schedule-status.is-scheduled { color: var(--brand-300); }
+.sq-schedule-status.is-closed { color: #c03434; }
+html.dark .sq-schedule-status.is-closed { color: #f08a8a; }
+.sq-hint { margin: 8px 0 0; color: var(--ink-500); font-size: 11px; font-weight: 500; line-height: 1.5; }
+.sq-admin-error { grid-column: 1 / -1; border-color: rgba(235, 87, 87, .5); }
+.sq-admin-error p { margin: 0; color: var(--ink-500); font-size: 12px; line-height: 1.55; }
+
 @media (max-width: 900px) { .sq-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) {
     .sq-panels { grid-template-columns: 1fr; }
     .sq-bar { grid-template-columns: 58px 1fr 30px; }
     .sq-list { max-height: 62vh; }
+    .sq-schedule-grid { grid-template-columns: 1fr; }
+    .sq-schedule-status { margin-left: 0; }
+}
+
+/* ===== Scheduled survey modal ===== */
+.pq-modal { position: fixed; inset: 0; z-index: 9400; display: none; place-items: center; padding: 20px; }
+.pq-modal:not(.hidden) { display: grid; }
+.pq-modal-backdrop { position: absolute; inset: 0; background: rgba(4, 7, 14, .72); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.pq-modal-card { position: relative; z-index: 1; display: flex; flex-direction: column; width: min(100%, 640px); max-height: 90vh; max-height: min(90dvh, 900px); overflow: hidden; border: 1px solid var(--line); border-radius: 24px; background: var(--field); box-shadow: 0 32px 100px -28px rgba(0, 0, 0, .72), 0 0 0 1px rgba(255, 255, 255, .04); animation: pqModalIn .24s cubic-bezier(.2, .8, .2, 1) both; }
+.pq-modal .pq-survey { margin: 0; padding: 28px 26px 26px; border: 0; border-radius: 0; background: transparent; overflow-y: auto; }
+.pq-modal .pq-head { padding-right: 38px; }
+.pq-modal-close { position: absolute; z-index: 2; top: 12px; right: 12px; display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 50%; background: var(--field); color: var(--ink-500); font-size: 24px; line-height: 1; cursor: pointer; transition: border-color .14s ease, color .14s ease, background .14s ease; }
+.pq-modal-close:hover { color: var(--ink-800); border-color: rgba(var(--brand-rgb), .4); }
+html.dark .pq-modal-close { color: var(--ink-100); }
+html.dark .pq-modal-close:hover { color: #fff; }
+.pq-modal-close:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; }
+body.pq-modal-open { overflow: hidden; }
+.pq-pill { position: fixed; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 9400; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid rgba(var(--sec-rgb, 212, 175, 55), .5); border-radius: 999px; background: var(--brand-700); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .02em; cursor: pointer; box-shadow: 0 12px 30px -12px rgba(var(--brand-rgb), .7); transition: transform .14s ease, filter .14s ease; }
+.pq-pill:before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--sec); box-shadow: 0 0 0 3px rgba(var(--sec-rgb, 212, 175, 55), .18); }
+.pq-pill span { font-weight: 600; opacity: .8; }
+.pq-pill:hover { transform: translateY(-1px); filter: brightness(1.06); }
+.pq-pill:focus-visible { outline: 2px solid var(--sec); outline-offset: 3px; }
+.pq-pill.hidden { display: none; }
+.is-mobile .pq-pill { right: 12px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+
+@keyframes pqModalIn {
+    from { opacity: 0; transform: translateY(16px) scale(.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 640px) {
+    .pq-modal { padding: 12px; }
+    .pq-modal-card { max-height: 94vh; max-height: 94dvh; border-radius: 20px; }
+    .pq-modal .pq-survey { padding: 22px 18px 20px; }
+    .pq-modal-close { top: 10px; right: 10px; }
+}
+
+.pq-choice input:focus-visible + span,
+.pq-score input:focus-visible + span,
+.pq-btn:focus-visible,
+.pq-modal-close:focus-visible,
+.pq-pill:focus-visible,
+.sq-del:focus-visible,
+.sq-switch input:focus-visible + .sq-switch-track { outline: 2px solid var(--brand-700); outline-offset: 2px; }
+html.dark .pq-choice input:focus-visible + span,
+html.dark .pq-score input:focus-visible + span,
+html.dark .pq-btn:focus-visible,
+html.dark .pq-modal-close:focus-visible,
+html.dark .pq-pill:focus-visible,
+html.dark .sq-del:focus-visible,
+html.dark .sq-switch input:focus-visible + .sq-switch-track { outline-color: var(--brand-500); }
+
+@media (prefers-reduced-motion: reduce) {
+    .pq-modal-card { animation: none; }
+    .pq-pill, .pq-modal-close { transition: none; }
+    .pq-pill:hover { transform: none; }
 }

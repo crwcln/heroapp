@@ -1,9 +1,10 @@
-// ================= POST-QUIZ SURVEY =================
+// ================= SCHEDULED CLASS SURVEY =================
 (function () {
     const DEFAULT_CONFIG = {
         enabled: true,
-        title: 'Tell us how that round felt',
-        intro: 'Two quick ratings and a line of feedback. Your answers go straight to the steward and shape what comes next in Hero.'
+        title: 'Map test reflection',
+        intro: 'The test is done. Two quick ratings and a line of feedback for the steward.',
+        label: ''
     };
     const DID = [
         { value: 'better', label: 'Better than expected', hint: 'I surprised myself' },
@@ -15,13 +16,20 @@
         expected: { label: 'About what I expected', cls: 'is-mid' },
         rough: { label: 'Not my best', cls: 'is-low' }
     };
+    const SUBMIT_PREFIX = 'hero_class_survey_submitted_';
+    const DISMISS_PREFIX = 'hero_class_survey_dismissed_';
 
     const state = {
-        config: Object.assign({}, DEFAULT_CONFIG),
-        roundReady: false,
+        config: Object.assign({}, DEFAULT_CONFIG, { opensAt: null, closesAt: null }),
+        authOk: typeof userId !== 'undefined' && !!userId,
+        userId: typeof userId !== 'undefined' ? userId : null,
+        pageReady: false,
         submitted: false,
-        skipped: false,
         saving: false,
+        modalOpen: false,
+        lastFocus: null,
+        closeTimer: null,
+        runKey: null,
         configUnsub: null,
         adminUnsub: null,
         adminDocs: [],
@@ -34,6 +42,151 @@
 
     const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const cleanText = (value, max) => Array.from(String(value == null ? '' : value).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim()).slice(0, max).join('');
+    const byteTrim = (value, max) => {
+        let out = '';
+        const encoder = new TextEncoder();
+        for (const char of String(value == null ? '' : value)) {
+            if (encoder.encode(out + char).length > max) break;
+            out += char;
+        }
+        return out;
+    };
+    const storageGet = (storage, key) => {
+        try { return storage.getItem(key); } catch (_) { return null; }
+    };
+    const storageSet = (storage, key, value) => {
+        try { storage.setItem(key, value); } catch (_) {}
+    };
+    const storageRemove = (storage, key) => {
+        try { storage.removeItem(key); } catch (_) {}
+    };
+
+    function toDate(value) {
+        if (!value) return null;
+        if (value instanceof Date) return isNaN(value.getTime()) ? null : value;
+        if (typeof value.toDate === 'function') {
+            try {
+                const date = value.toDate();
+                return date instanceof Date && !isNaN(date.getTime()) ? date : null;
+            } catch (_) { return null; }
+        }
+        if (typeof value.seconds === 'number') {
+            const date = new Date(value.seconds * 1000);
+            return isNaN(date.getTime()) ? null : date;
+        }
+        if (typeof value === 'number' || typeof value === 'string') {
+            const date = new Date(value);
+            return isNaN(date.getTime()) ? null : date;
+        }
+        return null;
+    }
+
+    function asMillis(value) {
+        const date = toDate(value);
+        return date ? date.getTime() : 0;
+    }
+
+    function runKeyFor(config) {
+        const opens = asMillis(config && config.opensAt);
+        return opens ? 'run_' + opens : 'manual';
+    }
+
+    function runKey() {
+        return runKeyFor(state.config);
+    }
+
+    function scopeId() {
+        return typeof userId !== 'undefined' && userId ? String(userId) : 'guest';
+    }
+
+    function submittedKey() {
+        return SUBMIT_PREFIX + scopeId() + '_' + runKey();
+    }
+
+    function dismissKey() {
+        return DISMISS_PREFIX + scopeId() + '_' + runKey();
+    }
+
+    function hasSubmitted() {
+        return storageGet(window.localStorage, submittedKey()) === '1';
+    }
+
+    function dismissedThisSession() {
+        return storageGet(window.sessionStorage, dismissKey()) === '1';
+    }
+
+    function markSubmitted(key) {
+        storageSet(window.localStorage, key || submittedKey(), '1');
+    }
+
+    function markDismissed() {
+        storageSet(window.sessionStorage, dismissKey(), '1');
+    }
+
+    function clearDismissed() {
+        storageRemove(window.sessionStorage, dismissKey());
+    }
+
+    function formatLocal(date) {
+        if (!date) return '';
+        const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+        return local.toISOString().slice(0, 16);
+    }
+
+    function parseLocal(value) {
+        if (!value) return null;
+        const date = new Date(value);
+        return isNaN(date.getTime()) ? null : date;
+    }
+
+    function formatWhen(value) {
+        const date = toDate(value);
+        if (!date) return '—';
+        return date.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    }
+
+    function surveyStatus() {
+        const opens = toDate(state.config.opensAt);
+        const closes = toDate(state.config.closesAt);
+        const now = new Date();
+        if (!state.config.enabled) return { text: 'Paused', cls: 'is-closed' };
+        if (!opens) return { text: 'Not scheduled', cls: 'is-idle' };
+        if (closes && closes <= opens) return { text: 'Check close time', cls: 'is-closed' };
+        if (now < opens) return { text: 'Opens ' + formatWhen(opens), cls: 'is-scheduled' };
+        if (closes && now >= closes) return { text: 'Closed ' + formatWhen(closes), cls: 'is-closed' };
+        return { text: 'Open now', cls: 'is-open' };
+    }
+
+    function surveyIsOpen() {
+        const opens = toDate(state.config.opensAt);
+        const closes = toDate(state.config.closesAt);
+        if (!state.authOk || !state.config.enabled || !opens) return false;
+        const now = new Date();
+        if (now < opens) return false;
+        if (closes && now >= closes) return false;
+        return true;
+    }
+
+    function isVisible(node) {
+        return !!(node && node.getClientRects && node.getClientRects().length);
+    }
+
+    function isBusyView() {
+        const ids = ['quiz-view', 'admin-panel', 'site-cover', 'intro', 'launch-gate', 'admin-unlock-overlay', 'tut', 'changelog-popup', 'global-msg-modal', 'mobile-more-sheet'];
+        for (let index = 0; index < ids.length; index += 1) {
+            if (isVisible(document.getElementById(ids[index]))) return true;
+        }
+        const auth = document.querySelector('.hero-auth-gate, .hero-auth-overlay, .hero-password-reset-page, .timeout-overlay');
+        if (isVisible(auth)) return true;
+        const cookie = document.getElementById('cookie-banner');
+        if (cookie && cookie.classList.contains('show')) return true;
+        const active = document.activeElement;
+        if (active && active !== document.body && isVisible(active) && !active.closest('#class-survey-modal')) {
+            if (active.isContentEditable) return true;
+            if (/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) return true;
+        }
+        return false;
+    }
 
     function buildInputs() {
         const did = document.getElementById('pq-did-choices');
@@ -53,12 +206,7 @@
         if (intro) intro.textContent = state.config.intro;
     }
 
-    function updateSurveyVisibility() {
-        const section = document.getElementById('post-quiz-survey');
-        if (!section) return;
-        const visible = state.config.enabled && state.roundReady && !state.skipped;
-        section.classList.toggle('hidden', !visible);
-        if (!visible) return;
+    function renderSurveyFormState() {
         const form = document.getElementById('pq-survey-form');
         const thanks = document.getElementById('pq-survey-thanks');
         if (form) form.classList.toggle('hidden', state.submitted);
@@ -85,40 +233,110 @@
         error.classList.toggle('hidden', !message);
     }
 
-    function totalMistakes() {
-        return Object.values(quizStats || {}).reduce((total, item) => total + (Number(item && item.mistakes) || 0), 0);
+    function updateAdminStatus() {
+        const stateNode = document.getElementById('sq-enabled-state');
+        if (stateNode) stateNode.textContent = state.config.enabled ? 'On' : 'Off';
+        const node = document.getElementById('sq-schedule-status');
+        if (!node) return;
+        const status = surveyStatus();
+        node.textContent = status.text;
+        node.className = 'sq-schedule-status ' + status.cls;
     }
 
-    function totalHints() {
-        return Object.values(quizStats || {}).reduce((total, item) => total + (item && Array.isArray(item.hintsUsed) ? item.hintsUsed.length : 0), 0);
+    function updateSurveyVisibility() {
+        updateAdminStatus();
+        const modal = document.getElementById('class-survey-modal');
+        if (!modal) return;
+        const pill = document.getElementById('class-survey-pill');
+        const open = surveyIsOpen();
+        const submitted = open && (state.submitted || hasSubmitted());
+        if (!open || !state.authOk) {
+            if (state.modalOpen) closeSurvey('closed');
+            if (pill) pill.classList.add('hidden');
+            return;
+        }
+        const busy = isBusyView();
+        if (state.modalOpen) {
+            if (busy) {
+                closeSurvey('closed', false);
+                return;
+            }
+            if (pill) pill.classList.add('hidden');
+            return;
+        }
+        if (submitted) {
+            if (pill) pill.classList.add('hidden');
+            return;
+        }
+        const canOffer = state.pageReady && !document.hidden && !busy;
+        if (!canOffer) {
+            if (pill) pill.classList.add('hidden');
+            return;
+        }
+        if (dismissedThisSession()) {
+            if (pill) {
+                pill.classList.remove('hidden');
+                pill.setAttribute('aria-hidden', 'false');
+            }
+            return;
+        }
+        openSurvey();
     }
 
-    function resetRound() {
-        state.roundReady = false;
-        state.submitted = false;
-        state.skipped = false;
-        state.saving = false;
-        const form = document.getElementById('pq-survey-form');
-        if (form) form.reset();
-        showSurveyError('');
-        setSubmitting(false);
-        updateSurveyVisibility();
-    }
-
-    function showForRound() {
-        if (state.roundReady) return;
-        state.roundReady = true;
-        state.submitted = false;
-        state.skipped = false;
-        showSurveyError('');
-        const form = document.getElementById('pq-survey-form');
-        if (form) form.reset();
-        updateSurveyVisibility();
+    function openSurvey() {
+        if (state.modalOpen || !state.authOk || !surveyIsOpen() || state.submitted || hasSubmitted()) return;
+        const modal = document.getElementById('class-survey-modal');
+        if (!modal) return;
+        state.modalOpen = true;
+        state.lastFocus = document.activeElement;
+        if (state.closeTimer) {
+            window.clearTimeout(state.closeTimer);
+            state.closeTimer = null;
+        }
+        modal.classList.remove('hidden');
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('pq-modal-open');
+        const pill = document.getElementById('class-survey-pill');
+        if (pill) pill.classList.add('hidden');
+        const scroller = modal.querySelector('.pq-survey');
+        if (scroller) scroller.scrollTop = 0;
         window.setTimeout(() => {
-            const section = document.getElementById('post-quiz-survey');
-            const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            if (section && !section.classList.contains('hidden')) section.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
-        }, 700);
+            const close = document.getElementById('pq-survey-close');
+            if (close && state.modalOpen) close.focus();
+        }, 30);
+    }
+
+    function closeSurvey(reason, restoreFocus) {
+        if (!state.modalOpen) return;
+        const modal = document.getElementById('class-survey-modal');
+        state.modalOpen = false;
+        if (state.closeTimer) {
+            window.clearTimeout(state.closeTimer);
+            state.closeTimer = null;
+        }
+        if (reason === 'dismiss') markDismissed();
+        if (modal) {
+            modal.classList.add('hidden');
+            modal.setAttribute('aria-hidden', 'true');
+        }
+        document.body.classList.remove('pq-modal-open');
+        const restore = state.lastFocus;
+        state.lastFocus = null;
+        updateSurveyVisibility();
+        if (restoreFocus === false) {
+            if (modal && modal.contains(document.activeElement)) {
+                try { document.activeElement.blur(); } catch (_) {}
+            }
+            return;
+        }
+        if (restore && restore !== document.body && typeof restore.focus === 'function' && isVisible(restore)) {
+            try { restore.focus(); } catch (_) {}
+        } else {
+            const pill = document.getElementById('class-survey-pill');
+            if (isVisible(pill)) {
+                try { pill.focus(); } catch (_) {}
+            }
+        }
     }
 
     async function submitSurvey() {
@@ -127,15 +345,15 @@
         if (!form) return;
         const did = form.querySelector('input[name="pq-did"]:checked');
         const useful = form.querySelector('input[name="pq-useful"]:checked');
-        if (!did) return showSurveyError('Choose how you think you did.');
+        if (!did) return showSurveyError('Choose how you think you did on the test.');
         if (!useful) return showSurveyError('Rate how useful Hero was, from 1 to 10.');
         if (!db || !userId) return showSurveyError('The survey cannot be sent while Hero is offline. Try again after you reconnect.');
         showSurveyError('');
         state.saving = true;
         setSubmitting(true);
+        const sentRunKey = runKey();
+        const sentSubmittedKey = submittedKey();
         const id = 'sq_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-        const total = activeQuizData ? activeQuizData.length : 0;
-        const hints = totalHints();
         const payload = {
             id,
             userId,
@@ -143,29 +361,40 @@
             usefulness: Number(useful.value),
             improve: cleanText(document.getElementById('pq-improve') ? document.getElementById('pq-improve').value : '', 600),
             feedback: cleanText(document.getElementById('pq-feedback') ? document.getElementById('pq-feedback').value : '', 1000),
-            score: Math.max(0, Math.floor(Number(finalScore) || 0)),
-            solved: Math.max(0, Math.floor(Number(solvedCount) || 0)),
-            total: Math.max(0, Math.floor(Number(total) || 0)),
-            mistakes: Math.max(0, Math.floor(totalMistakes())),
-            hints: Math.max(0, Math.floor(hints)),
-            seconds: Math.max(0, Math.floor(Number(secondsElapsed) || 0)),
-            mode: yearMode,
-            tour: QUIZZES && QUIZZES[yearMode] ? QUIZZES[yearMode].label : '',
-            perfect: total > 0 && solvedCount === total && Object.values(quizStats || {}).every((item) => item && item.solved && item.mistakes === 0 && item.hintsUsed && item.hintsUsed.length === 0),
+            label: byteTrim(cleanText(state.config.label, 80) || cleanText(state.config.title, 80) || DEFAULT_CONFIG.title, 80),
             createdAt: firebase.firestore.FieldValue.serverTimestamp()
         };
+        const opens = toDate(state.config.opensAt);
+        if (opens) payload.opensAt = firebase.firestore.Timestamp.fromDate(opens);
         const version = typeof clEntries !== 'undefined' && clEntries[0] && clEntries[0].version;
         if (version) payload.appVersion = String(version).slice(0, 30);
         try {
             await surveysRef().doc(id).set(payload);
+            markSubmitted(sentSubmittedKey);
+            state.saving = false;
+            setSubmitting(false);
+            if (runKey() !== sentRunKey) {
+                showToast('Survey answers sent. Thank you.', 'success');
+                return;
+            }
             state.submitted = true;
-            state.skipped = false;
-            updateSurveyVisibility();
+            renderSurveyFormState();
+            const pill = document.getElementById('class-survey-pill');
+            if (pill) pill.classList.add('hidden');
             showToast('Survey answers sent. Thank you.', 'success');
+            window.setTimeout(() => {
+                const close = document.getElementById('pq-survey-close');
+                if (close && state.modalOpen) close.focus();
+            }, 50);
+            state.closeTimer = window.setTimeout(() => {
+                state.closeTimer = null;
+                closeSurvey('submitted');
+            }, 3000);
         } catch (error) {
             console.error('Survey submit failed:', error);
-            showSurveyError(`Could not send your answers (${error.code || 'error'}). Please try again.`);
-        } finally {
+            const message = `Could not send your answers (${error.code || 'error'}). Please try again.`;
+            if (runKey() === sentRunKey && state.modalOpen) showSurveyError(message);
+            else showToast(message, 'error');
             state.saving = false;
             setSubmitting(false);
         }
@@ -178,31 +407,103 @@
             form.addEventListener('submit', (event) => { event.preventDefault(); submitSurvey(); });
             form.addEventListener('change', () => showSurveyError(''));
         }
-        const skip = document.getElementById('pq-survey-skip');
-        if (skip && !skip.dataset.bound) {
-            skip.dataset.bound = '1';
-            skip.addEventListener('click', () => {
-                state.skipped = true;
-                updateSurveyVisibility();
-                showToast('No problem. The survey will return after your next round.', 'info');
+        const close = document.getElementById('pq-survey-close');
+        if (close && !close.dataset.bound) {
+            close.dataset.bound = '1';
+            close.addEventListener('click', () => closeSurvey('dismiss'));
+        }
+        const later = document.getElementById('pq-survey-later');
+        if (later && !later.dataset.bound) {
+            later.dataset.bound = '1';
+            later.addEventListener('click', () => {
+                closeSurvey('dismiss');
+                showToast('You can reopen the survey from the button on the page.', 'info');
+            });
+        }
+        const backdrop = document.getElementById('pq-survey-backdrop');
+        if (backdrop && !backdrop.dataset.bound) {
+            backdrop.dataset.bound = '1';
+            backdrop.addEventListener('click', () => closeSurvey('dismiss'));
+        }
+        const pill = document.getElementById('class-survey-pill');
+        if (pill && !pill.dataset.bound) {
+            pill.dataset.bound = '1';
+            pill.addEventListener('click', () => openSurvey());
+        }
+        if (!document.body.dataset.classSurveyKeys) {
+            document.body.dataset.classSurveyKeys = '1';
+            document.addEventListener('keydown', (event) => {
+                if (!state.modalOpen) return;
+                const modal = document.getElementById('class-survey-modal');
+                if (!modal) return;
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    closeSurvey('dismiss');
+                    return;
+                }
+                if (event.key !== 'Tab') return;
+                const focusable = Array.from(modal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'))
+                    .filter((node) => !node.disabled && isVisible(node));
+                if (!focusable.length) {
+                    event.preventDefault();
+                    return;
+                }
+                const first = focusable[0];
+                const last = focusable[focusable.length - 1];
+                if (!modal.contains(document.activeElement)) {
+                    event.preventDefault();
+                    first.focus();
+                    return;
+                }
+                if (event.shiftKey && document.activeElement === first) {
+                    event.preventDefault();
+                    last.focus();
+                } else if (!event.shiftKey && document.activeElement === last) {
+                    event.preventDefault();
+                    first.focus();
+                }
             });
         }
     }
 
     function startConfig() {
-        if (!db || !userId || state.configUnsub) return;
+        if (!db || !userId || !state.authOk || state.configUnsub) return;
         state.configUnsub = configRef().onSnapshot((doc) => {
             const data = doc.exists ? doc.data() : null;
-            state.config = {
+            const next = {
                 enabled: data ? data.enabled !== false : true,
                 title: (data && data.title) || DEFAULT_CONFIG.title,
-                intro: (data && data.intro) || DEFAULT_CONFIG.intro
+                intro: (data && data.intro) || DEFAULT_CONFIG.intro,
+                label: (data && data.label) || '',
+                opensAt: toDate(data && data.opensAt),
+                closesAt: toDate(data && data.closesAt)
             };
+            const nextKey = runKeyFor(next);
+            const firstLoad = state.runKey === null;
+            const changed = !firstLoad && nextKey !== state.runKey;
+            state.runKey = nextKey;
+            state.config = next;
+            state.submitted = firstLoad || changed ? hasSubmitted() : (state.submitted || hasSubmitted());
+            if (changed) {
+                if (state.closeTimer) {
+                    window.clearTimeout(state.closeTimer);
+                    state.closeTimer = null;
+                }
+                clearDismissed();
+                const form = document.getElementById('pq-survey-form');
+                if (form) form.reset();
+                showSurveyError('');
+                setSubmitting(false);
+            }
             applyConfigCopy();
             paintAdminConfig();
+            renderSurveyFormState();
             updateSurveyVisibility();
         }, (error) => {
             console.warn('Survey config could not load:', error);
+            const failed = state.configUnsub;
+            state.configUnsub = null;
+            if (failed) { try { failed(); } catch (_) {} }
         });
     }
 
@@ -223,24 +524,39 @@
         section.innerHTML = `<div class="sq-admin-head">
                 <div>
                     <span class="sq-eyebrow">STEWARD VIEW</span>
-                    <h3>Post-round survey</h3>
-                    <p>See how players rate each round and what they want Hero to improve. Answers are anonymous and tied to this browser's guest ID.</p>
+                    <h3>Class survey</h3>
+                    <p>Schedule the reflection survey that appears across Hero after the class test. Responses are anonymous and tied to this browser's guest ID.</p>
                 </div>
                 <label class="sq-switch" for="sq-enabled">
                     <input type="checkbox" id="sq-enabled">
                     <span class="sq-switch-track" aria-hidden="true"></span>
-                    <span class="sq-switch-label">Ask after each round</span>
+                    <span class="sq-switch-label">Survey enabled</span>
                     <span class="sq-switch-state" id="sq-enabled-state">On</span>
                 </label>
             </div>
             <div class="sq-kpis" id="sq-kpis"></div>
+            <div class="sq-panel">
+                <h4>Schedule</h4>
+                <div class="pq-field" style="margin-bottom:10px"><label class="pq-label" for="sq-label-input">Survey label</label><input id="sq-label-input" class="fb-input" maxlength="80" placeholder="e.g. Unit 4 map test"></div>
+                <div class="sq-schedule-grid">
+                    <div class="pq-field" style="margin:0"><label class="pq-label" for="sq-opens-input">Opens at</label><input id="sq-opens-input" type="datetime-local" class="fb-input"></div>
+                    <div class="pq-field" style="margin:0"><label class="pq-label" for="sq-closes-input">Closes at (optional)</label><input id="sq-closes-input" type="datetime-local" class="fb-input"></div>
+                </div>
+                <div class="sq-schedule-actions">
+                    <button type="button" id="sq-save-schedule" class="cm-btn go"><i data-lucide="calendar-check"></i> Save schedule</button>
+                    <button type="button" id="sq-open-now" class="cm-btn">Open now</button>
+                    <button type="button" id="sq-close-now" class="cm-btn">Close now</button>
+                    <span id="sq-schedule-status" class="sq-schedule-status is-idle" role="status" aria-live="polite">Not scheduled</span>
+                </div>
+                <p class="sq-hint">Times use this device's time zone. The survey opens automatically for everyone when the window starts, unless they already answered this run.</p>
+            </div>
             <div class="sq-panels">
                 <div class="sq-panel"><h4>Usefulness (1–10)</h4><div id="sq-bars-useful"></div></div>
                 <div class="sq-panel"><h4>Self-assessment</h4><div id="sq-bars-did"></div></div>
             </div>
             <div class="sq-panel">
                 <h4>Survey wording</h4>
-                <div class="pq-field" style="margin-bottom:10px"><label class="pq-label" for="sq-title-input">Heading</label><input id="sq-title-input" class="fb-input" maxlength="80" placeholder="Tell us how that round felt"></div>
+                <div class="pq-field" style="margin-bottom:10px"><label class="pq-label" for="sq-title-input">Heading</label><input id="sq-title-input" class="fb-input" maxlength="80" placeholder="Map test reflection"></div>
                 <div class="pq-field" style="margin-bottom:10px"><label class="pq-label" for="sq-intro-input">Intro</label><textarea id="sq-intro-input" maxlength="400" rows="2" placeholder="A short note about why the survey matters."></textarea></div>
                 <div class="flex justify-end"><button type="button" id="sq-save-wording" class="cm-btn go"><i data-lucide="save"></i> Save wording</button></div>
             </div>
@@ -252,9 +568,15 @@
         section.classList.toggle('atab-off', panel.dataset.active !== 'survey');
         if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
         const toggle = section.querySelector('#sq-enabled');
-        if (toggle) toggle.addEventListener('change', () => saveSurveyConfig({ enabled: toggle.checked }, toggle.checked ? 'Survey is now shown after each round.' : 'Survey is now hidden after rounds.'));
-        const save = section.querySelector('#sq-save-wording');
-        if (save) save.addEventListener('click', saveSurveyWording);
+        if (toggle) toggle.addEventListener('change', () => saveSurveyConfig({ enabled: toggle.checked }, toggle.checked ? 'Class survey enabled.' : 'Class survey paused.'));
+        const saveWording = section.querySelector('#sq-save-wording');
+        if (saveWording) saveWording.addEventListener('click', saveSurveyWording);
+        const saveSchedule = section.querySelector('#sq-save-schedule');
+        if (saveSchedule) saveSchedule.addEventListener('click', saveSurveySchedule);
+        const openNow = section.querySelector('#sq-open-now');
+        if (openNow) openNow.addEventListener('click', openSurveyNow);
+        const closeNow = section.querySelector('#sq-close-now');
+        if (closeNow) closeNow.addEventListener('click', closeSurveyNow);
         const list = section.querySelector('#sq-list');
         if (list) list.addEventListener('click', async (event) => {
             const button = event.target.closest('[data-sq-del]');
@@ -274,6 +596,7 @@
                 });
         });
         paintAdminConfig();
+        updateAdminStatus();
     }
 
     function paintAdminConfig(force) {
@@ -285,6 +608,13 @@
         if (title && (force || document.activeElement !== title)) title.value = state.config.title;
         const intro = document.getElementById('sq-intro-input');
         if (intro && (force || document.activeElement !== intro)) intro.value = state.config.intro;
+        const label = document.getElementById('sq-label-input');
+        if (label && (force || document.activeElement !== label)) label.value = state.config.label || '';
+        const opens = document.getElementById('sq-opens-input');
+        if (opens && (force || document.activeElement !== opens)) opens.value = formatLocal(toDate(state.config.opensAt));
+        const closes = document.getElementById('sq-closes-input');
+        if (closes && (force || document.activeElement !== closes)) closes.value = formatLocal(toDate(state.config.closesAt));
+        updateAdminStatus();
     }
 
     async function saveSurveyConfig(partial, successMessage) {
@@ -295,8 +625,16 @@
         applyConfigCopy();
         updateSurveyVisibility();
         try {
-            await configRef().set(Object.assign({ updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, partial), { merge: true });
+            const writes = Object.assign({}, partial);
+            ['opensAt', 'closesAt'].forEach((key) => {
+                if (!Object.prototype.hasOwnProperty.call(writes, key)) return;
+                const date = toDate(writes[key]);
+                writes[key] = date ? firebase.firestore.Timestamp.fromDate(date) : null;
+            });
+            writes.updatedAt = firebase.firestore.FieldValue.serverTimestamp();
+            await configRef().set(writes, { merge: true });
             paintAdminConfig(true);
+            updateSurveyVisibility();
             if (successMessage) showToast(successMessage, 'success');
         } catch (error) {
             console.error('Survey settings failed:', error);
@@ -314,6 +652,45 @@
         const title = cleanText(titleInput ? titleInput.value : '', 80) || DEFAULT_CONFIG.title;
         const intro = cleanText(introInput ? introInput.value : '', 400) || DEFAULT_CONFIG.intro;
         saveSurveyConfig({ title, intro }, 'Survey wording saved.');
+    }
+
+    function saveSurveySchedule() {
+        const labelInput = document.getElementById('sq-label-input');
+        const opensInput = document.getElementById('sq-opens-input');
+        const closesInput = document.getElementById('sq-closes-input');
+        const opensValue = opensInput ? opensInput.value : '';
+        const closesValue = closesInput ? closesInput.value : '';
+        const opens = parseLocal(opensValue);
+        const closes = parseLocal(closesValue);
+        const label = cleanText(labelInput ? labelInput.value : '', 80);
+        if (opensValue && !opens) return showToast('Choose a valid open time.', 'error');
+        if (closesValue && !closes) return showToast('Choose a valid close time.', 'error');
+        if (!opens && closes) return showToast('Set an open time before a close time.', 'error');
+        if (opens && closes && closes <= opens) return showToast('Close time must be after open time.', 'error');
+        if (!opens) {
+            saveSurveyConfig({ opensAt: null, closesAt: null, label }, 'Survey schedule cleared.');
+            return;
+        }
+        saveSurveyConfig({ enabled: true, opensAt: opens, closesAt: closes, label }, 'Survey scheduled.');
+    }
+
+    function openSurveyNow() {
+        const labelInput = document.getElementById('sq-label-input');
+        const label = cleanText(labelInput ? labelInput.value : '', 80);
+        const previousOpen = toDate(state.config.opensAt);
+        const opens = new Date();
+        if (previousOpen && opens.getTime() <= previousOpen.getTime()) opens.setTime(previousOpen.getTime() + 1);
+        saveSurveyConfig({ enabled: true, opensAt: opens, closesAt: null, label }, 'Class survey is open now.');
+    }
+
+    function closeSurveyNow() {
+        const opens = toDate(state.config.opensAt);
+        const now = new Date();
+        if (!opens || now <= opens) {
+            saveSurveyConfig({ enabled: false }, 'Class survey paused.');
+            return;
+        }
+        saveSurveyConfig({ closesAt: now }, 'Class survey closed.');
     }
 
     function startSurveyAdmin() {
@@ -346,15 +723,6 @@
         renderSurveyAdmin();
     }
 
-    function formatWhen(stamp) {
-        let date = null;
-        if (stamp && typeof stamp.toDate === 'function') date = stamp.toDate();
-        else if (stamp && typeof stamp.seconds === 'number') date = new Date(stamp.seconds * 1000);
-        else if (stamp instanceof Date) date = stamp;
-        if (!date || isNaN(date.getTime())) return 'just now';
-        return date.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-    }
-
     function bars(entries, max) {
         if (!entries.length) return '<p class="sq-empty">No answers yet.</p>';
         return entries.map(([label, value]) => {
@@ -374,7 +742,7 @@
         const list = document.getElementById('sq-list');
         if (!kpis || !usefulBars || !didBars || !list) return;
         if (state.adminError) {
-            kpis.innerHTML = `<div class="sq-panel" style="grid-column:1/-1;border-color:rgba(235,87,87,.5)"><h4>Survey data unavailable</h4><p style="margin:0;color:var(--ink-500);font-size:12px">Could not read answers (${esc(state.adminError)}). Unlock Admin in this tab again and confirm the deployed Firestore rules include <code>surveys</code> for admins.</p></div>`;
+            kpis.innerHTML = `<div class="sq-panel sq-admin-error"><h4>Survey data unavailable</h4><p>Could not read answers (${esc(state.adminError)}). Unlock Admin in this tab again and confirm the deployed Firestore rules include <code>surveys</code> for admins.</p></div>`;
             usefulBars.innerHTML = '';
             didBars.innerHTML = '';
             list.innerHTML = '';
@@ -388,8 +756,8 @@
         const betterPct = total ? Math.round(better / total * 100) : 0;
         const written = docs.filter((doc) => doc.feedback || doc.improve).length;
         kpis.innerHTML = [
-            ['Answers', total.toLocaleString(), 'All rounds recorded'],
-            ['Avg usefulness', total ? average.toFixed(1) + '/10' : '—', 'How useful Hero felt'],
+            ['Answers', total.toLocaleString(), 'Responses recorded'],
+            ['Avg usefulness', total ? average.toFixed(1) + '/10' : '—', 'Out of 10'],
             ['Felt great', total ? betterPct + '%' : '—', 'Said they beat expectations'],
             ['Wrote feedback', written.toLocaleString(), 'Shared a note to improve']
         ].map(([label, value, note]) => `<div class="sq-kpi"><small>${label}</small><strong>${value}</strong><span>${note}</span></div>`).join('');
@@ -409,27 +777,23 @@
         didBars.innerHTML = total ? bars(didCounts, maxDid) : '<p class="sq-empty">No answers yet.</p>';
 
         if (!total) {
-            list.innerHTML = '<p class="sq-empty">No survey answers yet. Responses will appear here after players finish a round.</p>';
+            list.innerHTML = '<p class="sq-empty">No survey answers yet. Responses will appear here after the class survey opens.</p>';
             return;
         }
         list.innerHTML = docs.map((doc) => {
             const meta = DID_META[doc.selfAssessment] || DID_META.expected;
-            const score = Number.isFinite(Number(doc.usefulness)) ? Number(doc.usefulness) : '—';
-            const solved = Number(doc.solved) || 0;
-            const outOf = Number(doc.total) || 0;
+            const rawScore = Number(doc.usefulness);
+            const score = Number.isFinite(rawScore) && rawScore >= 1 && rawScore <= 10 ? rawScore : '—';
+            const label = cleanText(doc.label || doc.title || '', 80) || 'Class survey';
             const detail = [
-                doc.tour || (doc.mode === 'twoyear' ? '2 Year' : '1 Year'),
-                (Number(doc.score) || 0).toLocaleString() + ' pts',
-                outOf ? solved + '/' + outOf + ' solved' : '',
-                (Number(doc.seconds) || 0) + 's',
-                (Number(doc.mistakes) || 0) + ' misses',
-                Number(doc.hints) ? Number(doc.hints) + ' hints' : ''
+                label,
+                doc.opensAt ? 'Opened ' + formatWhen(doc.opensAt) : '',
+                doc.appVersion ? 'v' + doc.appVersion : ''
             ].filter(Boolean).join(' · ');
             return `<article class="sq-response">
                     <div class="sq-response-head">
                         <span class="sq-tag ${meta.cls}">${esc(meta.label)}</span>
                         <span class="sq-tag is-score">${esc(score)}/10 useful</span>
-                        ${doc.perfect ? '<span class="sq-tag is-good">Perfect</span>' : ''}
                         <span class="sq-response-time">${esc(formatWhen(doc.createdAt))}</span>
                     </div>
                     ${doc.improve ? `<p class="sq-response-text"><b>Do better</b>${esc(doc.improve)}</p>` : ''}
@@ -446,33 +810,70 @@
         if (window.__heroAuthResolved) startConfig();
         const panel = document.getElementById('admin-panel');
         if (panel && panel.dataset.active === 'survey') startSurveyAdmin();
+
+        const baseSwitchView = window.switchView;
+        if (typeof baseSwitchView === 'function' && !baseSwitchView.__classSurveyWrapped) {
+            const wrapped = function () {
+                const result = baseSwitchView.apply(this, arguments);
+                window.setTimeout(updateSurveyVisibility, 80);
+                return result;
+            };
+            wrapped.__classSurveyWrapped = true;
+            window.switchView = wrapped;
+        }
+
+        const ready = () => {
+            if (state.pageReady) return;
+            state.pageReady = true;
+            updateSurveyVisibility();
+        };
+        window.setTimeout(ready, 1600);
+        if (document.readyState === 'complete') window.setTimeout(ready, 1200);
+        else window.addEventListener('load', () => window.setTimeout(ready, 1200), { once: true });
+        window.setInterval(updateSurveyVisibility, 5000);
     }
-
-    const originalStartQuiz = startQuiz;
-    startQuiz = function (mode) {
-        originalStartQuiz(mode);
-        resetRound();
-    };
-
-    const originalEndQuiz = endQuizEarly;
-    endQuizEarly = function () {
-        originalEndQuiz();
-        const summary = document.getElementById('summary-view');
-        if (summary && !summary.classList.contains('hidden')) showForRound();
-    };
 
     window.renderSurveyAdmin = renderSurveyAdmin;
     window.startSurveyAdmin = startSurveyAdmin;
 
     window.addEventListener('hero-auth-state', (event) => {
-        if (event.detail && event.detail.authorized) startConfig();
-        else { stopConfig(); stopSurveyAdmin(); }
+        if (event.detail && event.detail.authorized) {
+            const nextUid = event.detail.user && event.detail.user.uid ? event.detail.user.uid : (typeof userId !== 'undefined' ? userId : null);
+            const identityChanged = !!(state.userId && nextUid && state.userId !== nextUid);
+            state.userId = nextUid;
+            state.authOk = true;
+            if (identityChanged) {
+                state.authOk = false;
+                state.submitted = false;
+                state.runKey = null;
+                stopConfig();
+                stopSurveyAdmin();
+                if (state.modalOpen) closeSurvey('closed');
+                const form = document.getElementById('pq-survey-form');
+                if (form) form.reset();
+                showSurveyError('');
+                setSubmitting(false);
+                state.authOk = true;
+                startConfig();
+                return;
+            }
+            startConfig();
+            updateSurveyVisibility();
+        } else {
+            state.authOk = false;
+            stopConfig();
+            stopSurveyAdmin();
+            if (state.modalOpen) closeSurvey('closed');
+            const pill = document.getElementById('class-survey-pill');
+            if (pill) pill.classList.add('hidden');
+        }
     });
     window.addEventListener('hero-admin-authenticated', () => { stopSurveyAdmin(); startSurveyAdmin(); });
     window.addEventListener('hero-admin-locked', () => { stopSurveyAdmin(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) updateSurveyVisibility(); });
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
     else boot();
-    window.setTimeout(() => { if (!state.configUnsub) startConfig(); }, 1600);
-    window.setTimeout(() => { if (!state.configUnsub) startConfig(); }, 5000);
+    window.setTimeout(() => { if (!state.configUnsub && state.authOk) startConfig(); }, 1600);
+    window.setTimeout(() => { if (!state.configUnsub && state.authOk) startConfig(); }, 5000);
 })();

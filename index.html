@@ -147,7 +147,7 @@
     <link rel="stylesheet" href="css/announcements.css?v=1ead526bc16b2c51">
     <link rel="stylesheet" href="css/tailwind.css?v=b4788af28ed37d16">
     <link rel="stylesheet" href="css/design-system.css?v=362992604d90eddf">
-    <link rel="stylesheet" href="css/survey.css?v=1">
+    <link rel="stylesheet" href="css/survey.css?v=686a22b9594a0f2d">
 </head>
 <body class="text-slate-800 dark:text-slate-200">
     <!-- HERO_LAUNCH_GATE_START -->
@@ -199,6 +199,48 @@
             <div class="au-state"><i></i><span id="au-state-text">Verifying steward seal</span></div>
         </div>
     </div>
+    <div id="class-survey-modal" class="pq-modal hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="pq-survey-title" aria-describedby="pq-survey-intro">
+        <div class="pq-modal-backdrop" id="pq-survey-backdrop" aria-hidden="true"></div>
+        <div class="pq-modal-card" role="document">
+            <button type="button" class="pq-modal-close" id="pq-survey-close" aria-label="Close survey"><span aria-hidden="true">&times;</span></button>
+            <section class="pq-survey" aria-labelledby="pq-survey-title">
+                <div class="pq-head">
+                    <span class="pq-eyebrow">Class survey</span>
+                    <h3 id="pq-survey-title">Map test reflection</h3>
+                    <p class="pq-intro" id="pq-survey-intro">The test is done. Two quick ratings and a line of feedback for the steward.</p>
+                </div>
+                <form id="pq-survey-form" novalidate>
+                    <fieldset class="pq-field">
+                        <legend>How do you think you did on the test?</legend>
+                        <div id="pq-did-choices" class="pq-choices"></div>
+                    </fieldset>
+                    <fieldset class="pq-field">
+                        <legend>How useful was Hero while preparing?</legend>
+                        <div id="pq-scale" class="pq-scale"></div>
+                        <div class="pq-scale-ends"><span>Not useful</span><span>Very useful</span></div>
+                    </fieldset>
+                    <label class="pq-field" for="pq-improve">
+                        <span class="pq-label">What could you do better on the next test?</span>
+                        <textarea id="pq-improve" maxlength="600" rows="2" placeholder="e.g. Practice the northern borders one more time."></textarea>
+                    </label>
+                    <label class="pq-field" for="pq-feedback">
+                        <span class="pq-label">Anything Hero should improve?</span>
+                        <textarea id="pq-feedback" maxlength="1000" rows="3" placeholder="A feature, a hint, a place you wish was included..."></textarea>
+                    </label>
+                    <p id="pq-survey-error" class="pq-error hidden" role="alert"></p>
+                    <div class="pq-actions">
+                        <button type="submit" id="pq-survey-submit" class="pq-btn primary">Send answers</button>
+                        <button type="button" id="pq-survey-later" class="pq-btn ghost">Answer later</button>
+                    </div>
+                </form>
+                <div id="pq-survey-thanks" class="pq-thanks hidden" role="status" aria-live="polite">
+                    <span class="pq-thanks-mark" aria-hidden="true"><i data-lucide="check"></i></span>
+                    <div><strong>Answers sent.</strong><span>Thank you. The steward reads every word.</span></div>
+                </div>
+            </section>
+        </div>
+    </div>
+    <button type="button" id="class-survey-pill" class="pq-pill hidden" aria-controls="class-survey-modal">Class survey open <span aria-hidden="true">&rarr;</span></button>
     <div id="site-cover"><div class="ld-glow"></div><div class="ld"><i class="ld-ripple"></i><i class="ld-ripple"></i><i class="ld-ripple"></i>
         <div class="ld-mark"><svg class="ld-ring" viewBox="0 0 120 120"><defs><linearGradient id="ldGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--brand-500)"/><stop offset="1" style="stop-color:var(--sec)"/></linearGradient></defs><circle class="trk" cx="60" cy="60" r="54"/><circle class="prg" cx="60" cy="60" r="54"/></svg>
         <svg class="ld-logo" viewBox="0 0 64 64" fill="currentColor"><rect class="badge" x="4" y="4" width="56" height="56" rx="14"/><text class="glyph" x="32" y="33" text-anchor="middle" dominant-baseline="central" font-family="EB Garamond,Georgia,serif" font-weight="700" font-size="30">H</text></svg></div>
@@ -1036,41 +1078,6 @@
                 <div class="text-sm font-bold text-indigo-800 dark:text-indigo-300 uppercase tracking-widest mb-2 flex items-center justify-center gap-2">Final Tally <span class="qtip" tabindex="0" role="button" aria-label="How is the score calculated?"><i data-lucide="circle-help"></i><span class="qtip-b"><b>How your score works</b><br>Each place: 1,000 points if you get it on the first try, 500 on the second, 100 after that.<br>Time bonus: 10,000 minus 10 for every second you take (never below 0).<br>Region hints cost 100 points; first-letter hints cost 200.</span></span></div>
                 <div class="text-6xl font-black text-indigo-600 dark:text-indigo-400 font-mono" id="sum-final-score">0</div>
             </div>
-            <section id="post-quiz-survey" class="pq-survey hidden" aria-labelledby="pq-survey-title">
-                <div class="pq-head">
-                    <span class="pq-eyebrow">Post-round survey</span>
-                    <h3 id="pq-survey-title">Tell us how that round felt</h3>
-                    <p class="pq-intro" id="pq-survey-intro">Two quick ratings and a line of feedback. Your answers go straight to the steward and shape what comes next in Hero.</p>
-                </div>
-                <form id="pq-survey-form" novalidate>
-                    <fieldset class="pq-field">
-                        <legend>How do you think you did?</legend>
-                        <div id="pq-did-choices" class="pq-choices"></div>
-                    </fieldset>
-                    <fieldset class="pq-field">
-                        <legend>How useful was Hero this round?</legend>
-                        <div id="pq-scale" class="pq-scale"></div>
-                        <div class="pq-scale-ends"><span>Not useful</span><span>Very useful</span></div>
-                    </fieldset>
-                    <label class="pq-field" for="pq-improve">
-                        <span class="pq-label">What could you do better next time?</span>
-                        <textarea id="pq-improve" maxlength="600" rows="2" placeholder="e.g. Slow down and check the coastline before tapping."></textarea>
-                    </label>
-                    <label class="pq-field" for="pq-feedback">
-                        <span class="pq-label">Anything Hero should improve?</span>
-                        <textarea id="pq-feedback" maxlength="1000" rows="3" placeholder="A feature, a hint, a place you wish was included..."></textarea>
-                    </label>
-                    <p id="pq-survey-error" class="pq-error hidden" role="alert"></p>
-                    <div class="pq-actions">
-                        <button type="submit" id="pq-survey-submit" class="pq-btn primary">Send answers</button>
-                        <button type="button" id="pq-survey-skip" class="pq-btn ghost">Skip for now</button>
-                    </div>
-                </form>
-                <div id="pq-survey-thanks" class="pq-thanks hidden" role="status" aria-live="polite">
-                    <span class="pq-thanks-mark" aria-hidden="true"><i data-lucide="check"></i></span>
-                    <div><strong>Answers sent.</strong><span>Thank you. The steward reads every word.</span></div>
-                </div>
-            </section>
             <div id="submit-score-section" class="mb-8 p-6 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-200 dark:border-slate-700">
                 <label for="submit-player-name" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Name on the leaderboard</label>
                 <input id="submit-player-name" type="text" maxlength="24" autocomplete="nickname" placeholder="Guest" aria-describedby="submit-name-help" class="w-full p-3 border border-slate-300 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none bg-white dark:bg-slate-800 dark:text-white mb-2 text-center font-bold">
@@ -1321,7 +1328,7 @@
     <script src="js/29-familiarize.js?v=47d0f6c6bf1e3a61"></script>
     <script src="js/30-player-profiles.js?v=f8c5534d40ef7d7c"></script>
     <script src="js/31-rapid-cram.js?v=8c112f1e99dc6b95"></script>
-    <script src="js/32-post-quiz-survey.js?v=1"></script>
+    <script src="js/32-post-quiz-survey.js?v=bb0664258fbd590e"></script>
 </body>
 
 </html>

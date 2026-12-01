@@ -301,11 +301,11 @@
             allow read, delete: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
           }
         }
-        // Post-round survey: visitors create anonymous answers; only admin can read or delete
+        // Scheduled class survey: visitors create anonymous reflections; only admin can read or delete
         match /surveys/{surveyId} {
           allow create: if signedIn()
-            && request.resource.data.keys().hasOnly(['id', 'userId', 'selfAssessment', 'usefulness', 'improve', 'feedback', 'score', 'solved', 'total', 'mistakes', 'hints', 'seconds', 'mode', 'tour', 'perfect', 'createdAt', 'appVersion'])
-            && request.resource.data.keys().hasAll(['id', 'userId', 'selfAssessment', 'usefulness', 'improve', 'feedback', 'score', 'solved', 'total', 'mistakes', 'hints', 'seconds', 'mode', 'tour', 'perfect', 'createdAt'])
+            && request.resource.data.keys().hasOnly(['id', 'userId', 'selfAssessment', 'usefulness', 'improve', 'feedback', 'label', 'opensAt', 'createdAt', 'appVersion'])
+            && request.resource.data.keys().hasAll(['id', 'userId', 'selfAssessment', 'usefulness', 'improve', 'feedback', 'label', 'createdAt'])
             && request.resource.data.id == surveyId
             && request.resource.data.userId == request.auth.uid
             && request.resource.data.selfAssessment in ['better', 'expected', 'rough']
@@ -313,17 +313,9 @@
             && request.resource.data.usefulness >= 1 && request.resource.data.usefulness <= 10
             && request.resource.data.improve is string && request.resource.data.improve.size() <= 600
             && request.resource.data.feedback is string && request.resource.data.feedback.size() <= 1000
-            && request.resource.data.score is number && request.resource.data.score >= 0 && request.resource.data.score <= 1000000
-            && request.resource.data.solved is int && request.resource.data.solved >= 0 && request.resource.data.solved <= 1000
-            && request.resource.data.total is int && request.resource.data.total >= 0 && request.resource.data.total <= 1000
-            && request.resource.data.solved <= request.resource.data.total
-            && request.resource.data.mistakes is int && request.resource.data.mistakes >= 0 && request.resource.data.mistakes <= 100000
-            && request.resource.data.hints is int && request.resource.data.hints >= 0 && request.resource.data.hints <= 100000
-            && request.resource.data.seconds is int && request.resource.data.seconds >= 0 && request.resource.data.seconds <= 10000000
-            && request.resource.data.mode in ['default', 'twoyear']
-            && request.resource.data.tour is string && request.resource.data.tour.size() <= 40
-            && request.resource.data.perfect is bool
+            && request.resource.data.label is string && request.resource.data.label.size() >= 1 && request.resource.data.label.size() <= 80
             && request.resource.data.createdAt == request.time
+            && (!('opensAt' in request.resource.data) || request.resource.data.opensAt is timestamp)
             && (!('appVersion' in request.resource.data) || (request.resource.data.appVersion is string && request.resource.data.appVersion.size() <= 30));
           allow read, delete: if isAdmin();
         }
