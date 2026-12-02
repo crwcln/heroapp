@@ -4,7 +4,7 @@
 const SITE = {
   id: 'hero-2026',
   name: 'Hero',
-  version: '1.5.1.4',
+  version: '1.5.1.',
   tagline: 'STUDYING, REDEFINED.',
 
   // Public opening time: 7:00 PM EDT (UTC-4) on October 21, 2026.
@@ -27,9 +27,10 @@ const SITE = {
   },
 
   // Liquid Glass tuning. Optional; only used when features.liquidGlass is true.
-  // style: 'contour' (fine flowing lines, shows the refraction clearly) or 'glow' (soft blobs).
+  // style: 'soft' (default: glow + faint lines), 'contour' (clearer lines) or 'glow' (blobs only).
+  // veil: 0..1 soft tint under the glass; raise it if text ever feels hard to read. Raise bend/highlight for a stronger look.
   // image: a same-origin picture to refract instead, e.g. 'media/glass-bg.jpg'.
-  glass: { rimWidth: 38, bend: 1.7, dispersion: 0.22, zoom: 1.06, highlight: 0.95, style: 'contour', image: null },
+  glass: { rimWidth: 28, bend: 1.1, dispersion: 0.1, zoom: 1.03, highlight: 0.55, veil: 0.22, style: 'soft', image: null },
 }
 
 // Site id is used by the Firestore paths throughout the app.

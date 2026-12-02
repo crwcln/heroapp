@@ -18,12 +18,13 @@ const IMP = (el, prop, val) => el.style.setProperty(prop, val, 'important');
 const RESTORE = (el, prop, val) => (val ? el.style.setProperty(prop, val) : el.style.removeProperty(prop));
 
 const DEFAULTS = {
-  rimWidth: 38,
-  bend: 1.7,
-  dispersion: 0.22,
-  zoom: 1.06,
-  highlight: 0.95,
-  style: 'contour', // procedural backdrop: 'contour' (fine flowing lines, refracts visibly) or 'glow' (soft blobs)
+  rimWidth: 28,
+  bend: 1.1,
+  dispersion: 0.1,
+  zoom: 1.03,
+  highlight: 0.55,
+  veil: 0.22,          // 0..1: soft tint under the glass so text stays easy to read
+  style: 'soft',    // backdrop: 'soft' (glow + faint lines, default), 'contour' (clearer lines) or 'glow' (blobs only)
   image: null,      // URL of a same-origin picture to refract instead
   lightTheme: false, // light palette for the glow (use with light page themes)
   scope: null, // element searched for [data-glass]; default = the area itself
@@ -41,7 +42,7 @@ precision highp float;
 
 uniform vec2 uRes;     // area size, CSS px
 uniform vec2 uPx;      // canvas size, device px
-uniform float uTime, uRim, uBend, uDisp, uZoom, uHigh, uHasTex, uLightTheme, uStyle;
+uniform float uTime, uRim, uBend, uDisp, uZoom, uHigh, uHasTex, uLightTheme, uLines, uVeil;
 uniform int uCount;
 uniform vec4 uRect[MAX];   // x, y, w, h (CSS px, top-left origin)
 uniform float uRad[MAX];
@@ -104,10 +105,10 @@ vec3 contours(vec2 p, vec3 base) {
   vec3 c1 = pal(f1 * 0.09 + q.x * 0.35);
   vec3 c2 = pal(f2 * 0.05 + 0.3);
   if (uLightTheme > 0.5) {
-    vec3 c = mix(base, c1 * 0.7, l1 * 0.45);
-    return mix(c, c2 * 0.75, l2 * 0.18);
+    vec3 c = mix(base, c1 * 0.7, l1 * 0.45 * uLines);
+    return mix(c, c2 * 0.75, l2 * 0.18 * uLines);
   }
-  return base + c1 * l1 * 0.3 + c2 * l2 * 0.1;
+  return base + (c1 * l1 * 0.3 + c2 * l2 * 0.1) * uLines;
 }
 
 vec3 bg(vec2 p) {
@@ -119,7 +120,7 @@ vec3 bg(vec2 p) {
     return texture(uTex, vec2(uv.x, 1.0 - uv.y)).rgb;
   }
   vec3 base = uLightTheme > 0.5 ? glowLight(p) : glow(p);
-  return uStyle > 0.5 ? contours(p, base) : base;
+  return uLines > 0.001 ? contours(p, base) : base;
 }
 
 void main() {
@@ -154,7 +155,11 @@ void main() {
   vec2 c = r.xy + h;
   float rad = uRad[idx];
 
-  float rim = min(uRim, min(h.x, h.y) * 0.7);   // small elements get a proportionally smaller rim
+  float rim = min(uRim, min(h.x, h.y) * 0.7);
+  float small = 1.0 - smoothstep(30.0, 70.0, min(h.x, h.y) * 2.0);   // buttons, chips: gentler lens
+  float bendE = uBend * mix(1.0, 0.6, small);
+  float dispE = uDisp * mix(1.0, 0.6, small);
+  float highE = uHigh * mix(1.0, 0.65, small);   // small elements get a proportionally smaller rim
   float dIn = max(-d, 0.0);
   float t = clamp(dIn / rim, 0.0, 1.0);
   float m = 1.0 - sqrt(max(1.0 - (1.0 - t) * (1.0 - t), 0.0));
@@ -170,18 +175,21 @@ void main() {
 
   vec2 local = p - c;
   vec2 sp = c + local / uZoom;
-  vec2 off = -n * m * rim * uBend;
+  vec2 off = -n * m * rim * bendE;
 
   vec3 col;
-  col.r = bg(sp + off * (1.0 - uDisp)).r;
+  col.r = bg(sp + off * (1.0 - dispE)).r;
   col.g = bg(sp + off).g;
-  col.b = bg(sp + off * (1.0 + uDisp)).b;
+  col.b = bg(sp + off * (1.0 + dispE)).b;
 
   // Keep white text readable
   if (uLightTheme < 0.5) col -= max(col - 0.8, 0.0) * 0.45;   // only the very brightest spots
 
+  // Soft veil keeps text readable over any backdrop detail
+  col = mix(col, uLightTheme > 0.5 ? vec3(0.97, 0.98, 1.0) : vec3(0.035, 0.045, 0.085), uVeil);
+
   // Luminous rim: the bent zone catches a little extra light, like a thick lens edge
-  col = mix(col, col * 1.12 + 0.025, m * 0.55);
+  col = mix(col, col * 1.1 + 0.02, m * 0.3);
 
   // Specular edge highlights: crisp line + soft inner band, lit side strong, far side faint
   vec2 L = uLight - c;
@@ -190,8 +198,8 @@ void main() {
   float crisp = 1.0 - smoothstep(0.0, 1.6, dIn);
   float band = exp(-dIn / 7.0);
   float spec = pow(max(dot(n, ld), 0.0), 6.0) + 0.45 * pow(max(dot(n, -ld), 0.0), 6.0);
-  col += spec * (crisp + band * 0.22) * uHigh;
-  col += crisp * 0.16 * uHigh;                       // thin outline all the way round
+  col += spec * (crisp + band * 0.22) * highE;
+  col += crisp * 0.16 * highE;                       // thin outline all the way round
 
   float cov = clamp(0.5 - d, 0.0, 1.0);   // 1px anti-aliased edge
   outColor = vec4(mix(base, col, cov), 1.0);
@@ -253,7 +261,7 @@ function createLiquidGlass(area, userOptions = {}) {
     gl.useProgram(prog);
     U = {};
     ['uRes', 'uPx', 'uTime', 'uRim', 'uBend', 'uDisp', 'uZoom', 'uHigh', 'uHasTex',
-     'uCount', 'uRect', 'uRad', 'uLight', 'uImg', 'uTex', 'uLightTheme', 'uStyle'].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
+     'uCount', 'uRect', 'uRad', 'uLight', 'uImg', 'uTex', 'uLightTheme', 'uLines', 'uVeil'].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
     tex = gl.createTexture();
     hasTex = false;
     return true;
@@ -402,7 +410,8 @@ function createLiquidGlass(area, userOptions = {}) {
     gl.uniform1f(U.uHigh, opts.highlight);
     gl.uniform1f(U.uHasTex, hasTex ? 1 : 0);
     gl.uniform1f(U.uLightTheme, opts.lightTheme ? 1 : 0);
-    gl.uniform1f(U.uStyle, opts.style === 'glow' ? 0 : 1);
+    gl.uniform1f(U.uLines, opts.style === 'glow' ? 0 : opts.style === 'contour' ? 1 : 0.4);
+    gl.uniform1f(U.uVeil, opts.veil);
     gl.uniform2f(U.uImg, imgW, imgH);
     gl.uniform1i(U.uCount, count);
     gl.uniform4fv(U.uRect, rects);
@@ -663,9 +672,9 @@ window.createLiquidGlass = createLiquidGlass;
         '<feDisplacementMap in="SourceGraphic" in2="map" scale="' + sc + '" xChannelSelector="R" yChannelSelector="G" result="d' + id + '"/>' +
         '<feColorMatrix in="d' + id + '" type="matrix" values="' + mat + '" result="' + id + '"/>';
       f.innerHTML = '<feImage href="' + displacementMap(w, h, radius, Math.min(30, h * 0.5)) + '" x="0" y="0" width="' + w + '" height="' + h + '" result="map"/>' +
-        ch(46 * 0.78, '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0', 'R') +
-        ch(46,        '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0', 'G') +
-        ch(46 * 1.22, '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0', 'B') +
+        ch(34 * 0.92, '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0', 'R') +
+        ch(34,        '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0', 'G') +
+        ch(34 * 1.08, '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0', 'B') +
         '<feBlend in="R" in2="G" mode="screen" result="RG"/><feBlend in="RG" in2="B" mode="screen"/>';
       svg.firstChild.appendChild(f);
       bf = 'url(#' + it.id + ') blur(1px) saturate(1.7) brightness(1.06)';
@@ -728,6 +737,7 @@ window.createLiquidGlass = createLiquidGlass;
     if (!glass) {
       glass = createLiquidGlass(area, Object.assign({}, SITE.glass || {}, { scope: document.body }));
       lastLight = null;
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (area) area.style.opacity = '1'; }));
     }
     if (light !== lastLight) { glass.set({ lightTheme: light }); lastLight = light; }
 
@@ -768,7 +778,7 @@ window.createLiquidGlass = createLiquidGlass;
     area = document.createElement('div');
     area.id = 'liquid-glass-bg';
     area.setAttribute('aria-hidden', 'true');
-    area.style.cssText = 'position:fixed;inset:0;z-index:0;pointer-events:none;display:none;';
+    area.style.cssText = 'position:fixed;inset:0;z-index:0;pointer-events:none;display:none;opacity:0;transition:opacity .6s ease;';
     const particles = document.getElementById('particles-bg');
     if (particles) particles.after(area); else document.body.prepend(area);
     mo.observe(root, { attributes: true, attributeFilter: ['class'] });
