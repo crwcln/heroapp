@@ -35,7 +35,9 @@ See [`CONFIG.md`](CONFIG.md) for the full environment variable list, including t
 - `npm run build:css` rebuilds `css/tailwind.css` from `tailwind.input.css` and `tailwind.config.js`.
 
 ## Guest access and Clio
-Hero has no student accounts, usernames, passwords, or email sign-in. Firebase Anonymous Authentication creates a random guest session in each browser so Firestore can save that browser's scores, streak, settings, and push preferences. It is not a recoverable identity: clearing browser site data or switching devices starts a new guest session.
+Hero has no usernames or email sign-in. Firebase Anonymous Authentication creates a random guest session in each browser so Firestore can save that browser's scores, streak, settings, and push preferences. On its own that guest session is device-bound: clearing browser site data or switching devices starts a new one.
+
+Students can optionally set a **password profile** on the Profile page. The password is never stored; only a SHA-256 hash of it is used as the Firestore profile document ID. Entering the same password on another device loads that person's display name and score history, so the profile follows them across devices. There is no recovery if the password is lost. The class survey records answers in the profile, so each person answers a given survey run only once, even across devices; visitors without a profile are deduplicated per guest session.
 
 Enable **Anonymous** under Firebase Console > Authentication > Sign-in method, keep student credential providers disabled, and publish `firestore.rules`. Steward access remains separate and password protected.
 

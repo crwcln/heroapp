@@ -25,6 +25,8 @@
         userId: typeof userId !== 'undefined' ? userId : null,
         pageReady: false,
         submitted: false,
+        remoteSubmitted: false,
+        remoteChecked: false,
         saving: false,
         modalOpen: false,
         lastFocus: null,
@@ -99,16 +101,45 @@
         return typeof userId !== 'undefined' && userId ? String(userId) : 'guest';
     }
 
+    function profileHash() {
+        try {
+            return typeof window.heroProfileHash === 'function' ? (window.heroProfileHash() || '') : '';
+        } catch (_) { return ''; }
+    }
+
+    // A password profile is the cross-device identity. Guest sessions fall back to
+    // the per-browser Firebase UID so the survey still only opens once per device.
+    function personKey() {
+        return profileHash() || ('guest_' + scopeId());
+    }
+
     function submittedKey() {
-        return SUBMIT_PREFIX + scopeId() + '_' + runKey();
+        return SUBMIT_PREFIX + personKey() + '_' + runKey();
     }
 
     function dismissKey() {
-        return DISMISS_PREFIX + scopeId() + '_' + runKey();
+        return DISMISS_PREFIX + personKey() + '_' + runKey();
     }
 
     function hasSubmitted() {
-        return storageGet(window.localStorage, submittedKey()) === '1';
+        return state.remoteSubmitted || storageGet(window.localStorage, submittedKey()) === '1';
+    }
+
+    async function refreshRemoteSubmission() {
+        const hash = profileHash();
+        if (!hash || !state.authOk || typeof window.heroProfileSurveyRuns !== 'function') {
+            state.remoteSubmitted = false;
+            return false;
+        }
+        let runs = null;
+        try { runs = await window.heroProfileSurveyRuns(); } catch (_) { runs = null; }
+        state.remoteChecked = true;
+        if (!runs) return state.remoteSubmitted;
+        const key = runKey();
+        const claimed = !!runs[key];
+        if (claimed) markSubmitted(submittedKey());
+        state.remoteSubmitted = claimed;
+        return claimed;
     }
 
     function dismissedThisSession() {
@@ -268,7 +299,8 @@
             if (pill) pill.classList.add('hidden');
             return;
         }
-        const canOffer = state.pageReady && !document.hidden && !busy;
+        const remotePending = !!profileHash() && !state.remoteChecked;
+        const canOffer = state.pageReady && !document.hidden && !busy && !remotePending;
         if (!canOffer) {
             if (pill) pill.classList.add('hidden');
             return;
@@ -353,7 +385,11 @@
         setSubmitting(true);
         const sentRunKey = runKey();
         const sentSubmittedKey = submittedKey();
-        const id = 'sq_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+        // Deterministic per-person id: a second submit for the same run (even from
+        // another device signed into the same profile) is rejected as an update.
+        const safePerson = personKey().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 90);
+        const safeRun = sentRunKey.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+        const id = `sq_${safePerson}_${safeRun}`;
         const payload = {
             id,
             userId,
@@ -371,6 +407,10 @@
         try {
             await surveysRef().doc(id).set(payload);
             markSubmitted(sentSubmittedKey);
+            if (profileHash() && typeof window.heroMarkProfileSurveyRun === 'function') {
+                await window.heroMarkProfileSurveyRun(sentRunKey);
+            }
+            state.remoteSubmitted = !!profileHash();
             state.saving = false;
             setSubmitting(false);
             if (runKey() !== sentRunKey) {
@@ -391,6 +431,19 @@
                 closeSurvey('submitted');
             }, 3000);
         } catch (error) {
+            // The deterministic id already exists for this person and run, which
+            // means they answered on another device. Treat it as already submitted.
+            if (error && error.code === 'permission-denied') {
+                markSubmitted(sentSubmittedKey);
+                state.remoteSubmitted = true;
+                state.submitted = true;
+                state.saving = false;
+                setSubmitting(false);
+                renderSurveyFormState();
+                showToast('You already sent your survey answers. Thank you.', 'info');
+                if (state.modalOpen) closeSurvey('closed');
+                return;
+            }
             console.error('Survey submit failed:', error);
             const message = `Could not send your answers (${error.code || 'error'}). Please try again.`;
             if (runKey() === sentRunKey && state.modalOpen) showSurveyError(message);
@@ -481,6 +534,10 @@
             const nextKey = runKeyFor(next);
             const firstLoad = state.runKey === null;
             const changed = !firstLoad && nextKey !== state.runKey;
+            if (changed) {
+                state.remoteSubmitted = false;
+                state.remoteChecked = false;
+            }
             state.runKey = nextKey;
             state.config = next;
             state.submitted = firstLoad || changed ? hasSubmitted() : (state.submitted || hasSubmitted());
@@ -499,6 +556,15 @@
             paintAdminConfig();
             renderSurveyFormState();
             updateSurveyVisibility();
+            refreshRemoteSubmission().then((claimed) => {
+                if (claimed) {
+                    state.remoteSubmitted = true;
+                    state.submitted = true;
+                    renderSurveyFormState();
+                    if (state.modalOpen) closeSurvey('closed');
+                }
+                updateSurveyVisibility();
+            });
         }, (error) => {
             console.warn('Survey config could not load:', error);
             const failed = state.configUnsub;
@@ -525,7 +591,7 @@
                 <div>
                     <span class="sq-eyebrow">STEWARD VIEW</span>
                     <h3>Class survey</h3>
-                    <p>Schedule the reflection survey that appears across Hero after the class test. Responses are anonymous and tied to this browser's guest ID.</p>
+                    <p>Schedule the reflection survey that appears across Hero after the class test. Responses are anonymous and limited to one per person: each password profile answers once per run on every device.</p>
                 </div>
                 <label class="sq-switch" for="sq-enabled">
                     <input type="checkbox" id="sq-enabled">
@@ -548,7 +614,7 @@
                     <button type="button" id="sq-close-now" class="cm-btn">Close now</button>
                     <span id="sq-schedule-status" class="sq-schedule-status is-idle" role="status" aria-live="polite">Not scheduled</span>
                 </div>
-                <p class="sq-hint">Times use this device's time zone. The survey opens automatically for everyone when the window starts, unless they already answered this run.</p>
+                <p class="sq-hint">Times use this device's time zone. The survey opens automatically for everyone when the window starts, unless that person already answered this run. A password profile is counted once across all devices.</p>
             </div>
             <div class="sq-panels">
                 <div class="sq-panel"><h4>Usefulness (1–10)</h4><div id="sq-bars-useful"></div></div>
@@ -870,6 +936,22 @@
     });
     window.addEventListener('hero-admin-authenticated', () => { stopSurveyAdmin(); startSurveyAdmin(); });
     window.addEventListener('hero-admin-locked', () => { stopSurveyAdmin(); });
+    window.addEventListener('hero-profile-changed', () => {
+        if (!state.authOk) return;
+        state.remoteSubmitted = false;
+        state.remoteChecked = false;
+        state.submitted = hasSubmitted();
+        renderSurveyFormState();
+        refreshRemoteSubmission().then((claimed) => {
+            if (claimed) {
+                state.remoteSubmitted = true;
+                state.submitted = true;
+                renderSurveyFormState();
+                if (state.modalOpen) closeSurvey('closed');
+            }
+            updateSurveyVisibility();
+        });
+    });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) updateSurveyVisibility(); });
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });

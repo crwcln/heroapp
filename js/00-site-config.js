@@ -23,7 +23,13 @@ const SITE = {
     secrets: true,
     flappyBird: true,
     randomLocations: true,
+    liquidGlass: true, // site-wide refracting glass (nav, panels, cards, dialogs); needs no other setup
   },
+
+  // Liquid Glass tuning. Optional; only used when features.liquidGlass is true.
+  // style: 'contour' (fine flowing lines, shows the refraction clearly) or 'glow' (soft blobs).
+  // image: a same-origin picture to refract instead, e.g. 'media/glass-bg.jpg'.
+  glass: { rimWidth: 38, bend: 1.7, dispersion: 0.22, zoom: 1.06, highlight: 0.95, style: 'contour', image: null },
 }
 
 // Site id is used by the Firestore paths throughout the app.

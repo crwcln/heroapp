@@ -8,6 +8,7 @@
 
     const $ = id => document.getElementById(id);
     const profileCollection = () => db.collection('artifacts').doc(appId).collection('public').doc('data').collection('playerProfiles');
+    let profileDataCache = null;
 
     function cleanName(value) {
         return String(value || '').replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24) || 'Guest';
@@ -91,10 +92,25 @@
         });
     }
 
-    async function renderProfile(hash) {
+    function currentProfileHash() {
+        try { return localStorage.getItem(HASH_KEY) || ''; } catch (_) { return ''; }
+    }
+
+    async function fetchProfileData(hash) {
         const snap = await profileCollection().doc(hash).get();
         if (!snap.exists) throw new Error('Profile no longer exists.');
-        const data = snap.data();
+        profileDataCache = Object.assign({ _hash: hash }, snap.data());
+        return profileDataCache;
+    }
+
+    function surveyRunsFromCache(hash) {
+        if (!profileDataCache || profileDataCache._hash !== hash) return null;
+        const runs = profileDataCache.surveyRuns;
+        return runs && typeof runs === 'object' ? runs : {};
+    }
+
+    async function renderProfile(hash) {
+        const data = await fetchProfileData(hash);
         const name = cleanName(data.name);
         const nameEl = $('profile-display-name');
         if (nameEl) nameEl.textContent = name;
@@ -171,6 +187,7 @@
             setStatus(`Password set for ${name}. Enter it anywhere to load this profile.`);
             setProfileSetConfirmation(`Password set for ${name}. Save it — there is no recovery.`);
             showToast(`Password set for ${name}. Save it — no recovery.`, 'success');
+            window.dispatchEvent(new CustomEvent('hero-profile-changed', { detail: { hash, name } }));
         } catch (error) {
             setStatus(`Could not save profile (${error.code || 'error'}).`, true);
         } finally { setBusy(false); }
@@ -186,10 +203,15 @@
         try {
             await renderProfile(hash);
             localStorage.setItem(HASH_KEY, hash);
+            const name = cleanName((profileDataCache && profileDataCache.name) || '');
+            localStorage.setItem(NAME_KEY, name);
+            const submitName = $('submit-player-name');
+            if (submitName) submitName.value = name === 'Guest' ? '' : name;
             $('profile-password').value = '';
             $('profile-confirm').value = '';
             setStatus('Profile loaded on this device. New scores will be added to it.');
             showToast('Profile loaded.', 'success');
+            window.dispatchEvent(new CustomEvent('hero-profile-changed', { detail: { hash, name } }));
         } catch (error) {
             const details = $('profile-details');
             if (details) details.classList.add('hidden');
@@ -200,9 +222,45 @@
     window.forgetPlayerProfile = function () {
         setProfileSetConfirmation('');
         localStorage.removeItem(HASH_KEY);
+        profileDataCache = null;
         const details = $('profile-details');
         if (details) details.classList.add('hidden');
         setStatus('Profile removed from this device. The saved profile is unchanged.');
+        window.dispatchEvent(new CustomEvent('hero-profile-changed', { detail: { hash: '', name: '' } }));
+    };
+
+    window.heroProfileHash = currentProfileHash;
+
+    // Cross-device survey dedupe: the profile document records which survey runs
+    // this person has already answered, so the modal stays closed on every device.
+    window.heroProfileSurveyRuns = async function () {
+        const hash = currentProfileHash();
+        if (!hash || !db || !userId) return null;
+        const cached = surveyRunsFromCache(hash);
+        if (cached) return cached;
+        try {
+            const data = await fetchProfileData(hash);
+            const runs = data.surveyRuns;
+            return runs && typeof runs === 'object' ? runs : {};
+        } catch (_) {
+            return null;
+        }
+    };
+
+    window.heroMarkProfileSurveyRun = function (runKey) {
+        const hash = currentProfileHash();
+        const key = String(runKey || '').replace(/[^A-Za-z0-9_]/g, '').slice(0, 80);
+        if (!hash || !key || !db || !userId) return Promise.resolve(false);
+        const record = { at: Date.now() };
+        return profileCollection().doc(hash).update({
+            [`surveyRuns.${key}`]: record,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }).then(() => {
+            if (profileDataCache && profileDataCache._hash === hash) {
+                profileDataCache.surveyRuns = Object.assign({}, profileDataCache.surveyRuns, { [key]: record });
+            }
+            return true;
+        }).catch(() => false);
     };
 
     window.appendProfileEntry = function (entry) {

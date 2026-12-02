@@ -63,11 +63,13 @@ The announcement endpoint also queries opted-in tokens in Firestore. Grant the s
 
 Users opt in under Settings ? Notifications. New announcements are sent to opted-in browsers; editing an announcement does not send a second alert. The sender reports separate errors for Firestore lookup and FCM send permissions, pointing to the IAM setting to check.
 
-## No student accounts
+## Guest access and password profiles
 
-Students do not create a username, password, or profile and do not enter an email address. Hero starts a Firebase Anonymous Authentication session automatically. The random guest ID exists only so Firebase can protect each browser's data and accept its scores; it is not a sign-in that students manage.
+Students do not create a username or enter an email address. Hero starts a Firebase Anonymous Authentication session automatically. The random guest ID exists only so Firebase can protect each browser's data and accept its scores.
 
-Guest progress, streaks, and push-notification preferences follow that browser's local Firebase session. Clearing the browser's site data or moving to another device creates a different guest ID, so progress does not transfer or have account recovery. Existing Firebase Auth users and old Firestore records are left untouched; the site signs old non-steward sessions out and starts a guest session instead.
+Students may optionally set a password profile on the Profile page. The password is never stored; Hero uses a SHA-256 hash of it as the profile document ID (`playerProfiles/{hash}`). Entering the same password on another device loads that person's display name and score history, so a profile is portable across devices, with no recovery if the password is lost. Guest progress, streaks, and push-notification preferences still follow the browser's local Firebase session unless they are part of the saved profile.
+
+The class survey is limited to one response per person per run. Answers are stored in the `surveys` collection, and the profile document records each completed run under `surveyRuns`, so the survey stays closed on every device once the profile has answered. Visitors without a profile are deduplicated per browser guest session. Existing Firebase Auth users and old Firestore records are left untouched; the site signs old non-steward sessions out and starts a guest session instead.
 
 Legacy leaderboards included player names, so those old collections are now steward-only. The Hall of Heroes, Daily Challenge, and Flappy Bird now use guest-only collections and will start with no scores; legacy rows are preserved, not deleted.
 
@@ -80,3 +82,9 @@ Legacy leaderboards included player names, so those old collections are now stew
 - `firestore.rules` defines database permissions and must be published to the active Firebase project.
 - `scripts/bump-version.js` and `npm run release:patch|minor|major` update the site and package versions.
 - Run `npm run setup:git-hooks` once per clone to prefix VS Code/Git commit subjects with the version in `js/00-site-config.js`.
+
+## Liquid Glass
+
+`SITE.features.liquidGlass` in `js/00-site-config.js` turns the site-wide refracting glass on or off (`true`/`false`). Tuning lives in `SITE.glass` (`rimWidth`, `bend`, `dispersion`, `zoom`, `highlight`, `style`: `'contour'` for fine flowing lines that show the refraction or `'glow'` for soft blobs, and an optional same-origin `image` to refract instead). The code is `js/33-liquid-glass.js`; `HeroLiquidGlass.start()` / `.stop()` switch it at runtime.
+
+What becomes glass (up to 48 visible elements at once): the nav and tab bar, panels, cards, dialogs, dropdown menus, buttons and chips that have a fill or border, inputs, textareas, selects and range sliders. Coloured buttons keep a tint of their colour. On the quiz map (opaque DOM) the toolbar uses CSS glass instead: SVG refraction in Chromium browsers, frosted blur elsewhere. Not glassed: checkboxes, radios, plain text links, and the operating system's own `<select>` popup list.

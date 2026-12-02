@@ -132,9 +132,10 @@
         match /playerProfiles/{profileId} {
           function validProfile() {
             return profileId.matches('^[0-9a-f]{64}$')
-              && request.resource.data.keys().hasOnly(['name', 'userId', 'history', 'createdAt', 'updatedAt'])
+              && request.resource.data.keys().hasOnly(['name', 'userId', 'history', 'surveyRuns', 'createdAt', 'updatedAt'])
               && request.resource.data.name is string && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 24
               && request.resource.data.history is map && request.resource.data.history.size() <= 500
+              && (!('surveyRuns' in request.resource.data) || (request.resource.data.surveyRuns is map && request.resource.data.surveyRuns.size() <= 50))
               && request.resource.data.updatedAt is timestamp;
           }
           allow get: if signedIn() && profileId.matches('^[0-9a-f]{64}$');
