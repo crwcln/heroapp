@@ -426,25 +426,50 @@ html.is-mobile .mobile-more-list button { white-space:normal; overflow-wrap:anyw
 #rapid-cram-view > .glass-panel > button { margin-bottom:16px; }
 .rc-setup-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
 .rc-setup-grid label { display:flex; flex-direction:column; gap:8px; color:var(--ink-500); font-size:12px; font-weight:700; }
-.rc-setup-grid select, .rc-notes textarea { width:100%; min-height:44px; padding:8px 12px; border:1px solid var(--line); border-radius:var(--hero-radius-control); color:var(--text-primary); background:var(--field); font:inherit; font-size:13px; }
-.rc-setup-grid select:focus-visible, .rc-notes textarea:focus-visible, .rc-cheat-sheet:focus-visible { outline:2px solid var(--sec); outline-offset:2px; }
+.rc-setup-grid select { width:100%; min-height:44px; padding:8px 12px; border:1px solid var(--line); border-radius:var(--hero-radius-control); color:var(--text-primary); background:var(--field); font:inherit; font-size:13px; }
+.rc-setup-grid select:focus-visible, .rc-cheat-sheet:focus-visible { outline:2px solid var(--sec); outline-offset:2px; }
 .rc-filters { display:flex; flex-wrap:wrap; gap:12px; margin-top:16px; }
 .rc-filters label { display:flex; align-items:center; gap:8px; min-height:44px; color:var(--ink-500); font-size:12px; font-weight:700; }
 .rc-filters input { accent-color:var(--sec); }
-.rc-notes { display:grid; gap:12px; margin-top:16px; }
-.rc-note-row { display:grid; gap:8px; }
-.rc-note-row label { color:var(--ink-500); font-size:12px; font-weight:700; }
-.rc-note-empty { margin:0; color:var(--ink-500); font-size:12px; line-height:1.6; }
-.marker-pin.rc-reveal { position:relative; z-index:1000; outline:2px solid var(--sec); outline-offset:3px; }
-#rc-drill-banner { position:absolute; z-index:1001; top:76px; left:50%; box-sizing:border-box; display:flex; max-width:calc(100vw - 24px); align-items:center; gap:8px; overflow:hidden; padding:8px 12px; border:1px solid var(--line); border-radius:999px; color:var(--ink-800); background:var(--field); box-shadow:var(--hero-shadow-popover); transform:translateX(-50%); white-space:nowrap; }
-#rc-drill-banner small { color:var(--ink-500); font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; font-variant-numeric:tabular-nums; }
-#rc-drill-banner strong { font-size:13px; font-weight:700; }
-#rc-drill-banner span { overflow:hidden; color:var(--sec); font-size:13px; font-weight:700; text-overflow:ellipsis; }
-.rc-summary-stats { display:flex; flex-wrap:wrap; gap:16px; margin:16px 0; color:var(--ink-500); font-size:12px; font-weight:700; font-variant-numeric:tabular-nums; }
-.rc-summary-label { margin:20px 0 8px; color:var(--ink-500); font-size:12px; font-weight:700; letter-spacing:.08em; text-align:left; text-transform:uppercase; }
-#rc-trouble-list { text-align:left; }
+.rc-lede { max-width:62ch; margin:0 0 20px; color:var(--ink-500); font-size:14px; line-height:1.6; }
+.rc-deck { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:1px; margin:0 0 20px; overflow:hidden; border:1px solid var(--line); border-radius:10px; background:var(--line); }
+.rc-deck div { padding:12px; background:var(--field); }
+.rc-deck dt { color:var(--ink-500); font-family:var(--hero-font-ui); font-size:12px; font-weight:600; }
+.rc-deck dd { margin:4px 0 0; color:var(--ink-900); font-size:22px; font-weight:700; line-height:1.1; font-variant-numeric:tabular-nums; }
+.rc-deck div:first-child dd { color:var(--brand-600); }
+html.dark .rc-deck div:first-child dd { color:var(--sec); }
+.rc-summary-stats { display:flex; flex-wrap:wrap; gap:16px; margin:16px 0 8px; color:var(--ink-500); font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; }
+.rc-summary-label { margin:24px 0 8px; color:var(--ink-800); font-size:14px; font-weight:700; text-align:left; }
 .rc-cheat-sheet { max-height:240px; margin:0; overflow:auto; padding:16px; border:1px solid var(--line); border-radius:var(--hero-radius-control); color:var(--text-primary); background:var(--bg-base); font-family:var(--font-mono,monospace); font-size:12px; line-height:1.6; text-align:left; white-space:pre-wrap; font-variant-numeric:tabular-nums; }
-@media(max-width:640px) { .rc-setup-grid { grid-template-columns:1fr; } .rc-filters { flex-direction:column; gap:0; } #rc-drill-banner { flex-wrap:wrap; white-space:normal; } }
+.rc-next { margin:0 0 8px; color:var(--ink-800); font-size:14px; font-weight:600; font-variant-numeric:tabular-nums; }
+.rc-trouble-list { display:grid; gap:12px; padding-left:22px; }
+.rc-trouble { display:grid; gap:8px; }
+.rc-trouble label { color:var(--ink-500); font-size:12px; font-weight:600; }
+.rc-trouble textarea { width:100%; min-height:48px; padding:8px 12px; border:1px solid var(--line); border-radius:var(--hero-radius-control); color:var(--text-primary); background:var(--field); font:inherit; font-size:13px; }
+.rc-trouble textarea:focus-visible { outline:2px solid var(--sec); outline-offset:2px; }
+/* Lodestone on the map: study labels, the answer and the wrongly tapped pin */
+#map-container.rc-studying .marker-pin:not(.rc-focus) { opacity:.3; }
+.marker-pin.rc-focus, .marker-pin.rc-answer { position:relative; z-index:1000; outline:2px solid var(--sec); outline-offset:3px; }
+.marker-pin.rc-answer { transform:scale(1.25); }
+.marker-pin.rc-wrong { outline:2px solid var(--ink-500); outline-offset:3px; opacity:.85; }
+.marker-pin.rc-hit { animation:rc-hit 220ms cubic-bezier(.25,.46,.45,.94); }
+@keyframes rc-hit { 50% { transform:scale(1.3); } }
+.leaflet-tooltip.rc-label { padding:6px 10px; border:1px solid var(--line); border-radius:10px; color:var(--ink-900); background:var(--field); box-shadow:var(--hero-shadow-popover); font-family:var(--hero-font-ui); line-height:1.3; white-space:nowrap; }
+.leaflet-tooltip-top.rc-label::before { border-top-color:var(--field); }
+.leaflet-tooltip-bottom.rc-label::before { border-bottom-color:var(--field); }
+.rc-label strong { display:block; font-size:13px; font-weight:700; }
+.rc-label small { display:block; max-width:220px; overflow:hidden; color:var(--ink-500); font-size:11px; font-weight:500; text-overflow:ellipsis; }
+.leaflet-tooltip.rc-label-answer { border-color:var(--sec); }
+#rc-drill-banner { position:absolute; z-index:1001; top:76px; left:50%; box-sizing:border-box; display:flex; flex-wrap:wrap; max-width:min(560px, calc(100vw - 24px)); align-items:center; justify-content:center; gap:4px 10px; padding:8px 16px; border:1px solid var(--line); border-radius:16px; color:var(--ink-800); background:var(--field); box-shadow:var(--hero-shadow-popover); transform:translateX(-50%); text-align:center; }
+#rc-drill-banner small { color:var(--ink-500); font-family:var(--hero-font-ui); font-size:12px; font-weight:600; }
+#rc-drill-banner strong { color:var(--ink-900); font-size:15px; font-weight:700; }
+#rc-drill-banner span { color:var(--ink-500); font-size:12px; font-weight:600; font-variant-numeric:tabular-nums; }
+#rc-drill-banner .cm-btn { flex-basis:100%; min-height:40px; margin-top:4px; }
+html.is-mobile #rc-drill-banner { top:68px; width:calc(100vw - 24px); }
+@media(pointer:coarse) { #rc-drill-banner .cm-btn { min-height:44px; } }
+@media(prefers-reduced-motion:reduce) { .marker-pin.rc-hit { animation:none; } }
+html[data-motion=off] .marker-pin.rc-hit { animation:none; }
+@media(max-width:640px) { .rc-setup-grid { grid-template-columns:1fr; } .rc-filters { flex-direction:column; gap:0; } .rc-deck div { padding:8px; } .rc-deck dt { font-size:11px; line-height:1.25; } .rc-deck dd { font-size:18px; } }
 
 #home-view > .glass-panel { border-top-width:1px; border-top-color:var(--line); }
 .daily-challenge-card, html.dark .daily-challenge-card { border-left-width:1px; border-left-color:var(--line); }

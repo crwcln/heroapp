@@ -1,99 +1,46 @@
+// ================= LODESTONE™ =================
+// Spaced retrieval practice for map locations. It replaced Rapid Cram, whose "recall" drill
+// highlighted the answer before the student tapped. How a session runs:
+//   1. Review: places learned before are tested first, with no hints (retrieve before restudying).
+//   2. Study: new places are shown in small blocks, labelled on the map.
+//   3. Find: the labels go and the student finds each place among every pin in the tour.
+//      A new place counts as learned after two correct finds with other questions in between.
+//      A wrong tap shows where the place really is and names the pin that was tapped.
+//   4. Final mix: every place in the session once more, shuffled.
+// Results feed a Leitner schedule saved per place: a clean session moves a place up a box,
+// so it comes back after 1, 3, 7, 16, then 35 days. A miss sends it back to box 1, due next session.
 (function () {
     if (!document.getElementById('rapid-cram-view') || typeof startQuiz !== 'function') return;
-    const RC_LIMIT = 45 * 60;
-    const RC_KEY_SETTINGS = 'hero_rc_settings';
-    const RC_KEY_NOTES = 'hero_rc_notes';
-    const rcDefaults = { tour: 'default', count: 18, chunkSize: 6, weak: false, unseen: false, geo: true };
-    const rcState = {
-        ...rcDefaults,
-        active: false,
-        summary: null,
-        phase: 'setup',
-        pool: [],
-        chunks: [],
-        chunkIndex: 0,
-        hits: {},
-        attempts: {},
-        misses: {},
-        mastered: {},
-        notes: {},
-        due: [],
-        final: false,
-        startedAt: 0,
-        deadline: 0,
-        paused: false,
-        pausedRemaining: RC_LIMIT * 1000,
-        clockHidden: false,
-        timer: null
-    };
-    const rcDrill = { active: false, pending: false, queue: [], index: 0, done: 0, need: 2, label: '', tour: 'default' };
-    const rcName = loc => String(loc && (loc.name || loc.title) || 'Unnamed place');
-    const rcKey = loc => rcName(loc).trim().toLocaleLowerCase();
 
-    function rcReadJson(key, fallback) {
+    const KEY_SETTINGS = 'hero_rc_settings';
+    const KEY_NOTES = 'hero_rc_notes';
+    const KEY_DECK = 'hero_lodestone_deck';
+    const DAY = 86400000;
+    const INTERVALS = [0, 1, 3, 7, 16, 35];
+    const GAP = 3;              // other questions between two asks of the same place
+    const COUNTS = [12, 18, 24];
+    const BLOCKS = [4, 5, 6];
+    const defaults = { tour: 'default', count: 18, chunkSize: 5, weak: false, geo: true };
+    const settings = { ...defaults };
+    let notes = {};
+    let S = null;               // the running session
+    let summary = null;         // the last finished session
+
+    const nameOf = loc => String(loc && (loc.name || loc.title) || 'Unnamed place');
+    const keyOf = loc => nameOf(loc).trim().toLocaleLowerCase();
+    const reduced = () => document.documentElement.dataset.motion === 'off' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+    function readJson(key, fallback) {
         try {
             const value = JSON.parse(localStorage.getItem(key) || 'null');
             return value && typeof value === 'object' && !Array.isArray(value) ? value : fallback;
         } catch (_) { return fallback; }
     }
-
-    function rcWriteJson(key, value) {
+    function writeJson(key, value) {
         try { localStorage.setItem(key, JSON.stringify(value || {})); } catch (_) {}
     }
-
-    function rcLoadSettings() {
-        const saved = rcReadJson(RC_KEY_SETTINGS, {});
-        rcState.tour = ['default', 'twoyear', 'custom'].includes(saved.tour) ? saved.tour : rcDefaults.tour;
-        rcState.count = [15, 18, 20].includes(Number(saved.count)) ? Number(saved.count) : rcDefaults.count;
-        rcState.chunkSize = [5, 6].includes(Number(saved.chunkSize)) ? Number(saved.chunkSize) : rcDefaults.chunkSize;
-        rcState.weak = !!saved.weak;
-        rcState.unseen = !!saved.unseen;
-        rcState.geo = saved.geo !== false;
-    }
-
-    function rcSaveSettings() {
-        rcWriteJson(RC_KEY_SETTINGS, {
-            tour: rcState.tour,
-            count: rcState.count,
-            chunkSize: rcState.chunkSize,
-            weak: rcState.weak,
-            unseen: rcState.unseen,
-            geo: rcState.geo
-        });
-    }
-
-    function rcSetText(id, value) {
-        const el = document.getElementById(id);
-        if (el) el.textContent = value == null ? '' : String(value);
-    }
-
-    function rcSetHidden(id, hidden) {
-        const el = document.getElementById(id);
-        if (el) el.classList.toggle('hidden', !!hidden);
-    }
-
-    function rcFormatClock(ms) {
-        const total = Math.max(0, Math.ceil((Number(ms) || 0) / 1000));
-        return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
-    }
-
-    function rcRemaining() {
-        return Math.max(0, rcState.paused ? rcState.pausedRemaining : rcState.deadline - Date.now());
-    }
-
-    function rcElapsed() {
-        return Math.max(0, RC_LIMIT * 1000 - rcRemaining());
-    }
-
-    function rcSprint() {
-        return Math.min(3, Math.max(1, Math.floor(rcElapsed() / (15 * 60 * 1000)) + 1));
-    }
-
-    function rcTourLabel() {
-        return rcState.tour === 'custom' ? 'Private charts' : (rcState.tour === 'twoyear' ? '2 Year' : '1 Year');
-    }
-
-    function rcShuffle(items) {
+    function shuffle(items) {
         const list = items.slice();
         for (let i = list.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
@@ -101,598 +48,592 @@
         }
         return list;
     }
+    function setText(id, value) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value == null ? '' : String(value);
+    }
+    function setHidden(id, hidden) {
+        document.getElementById(id)?.classList.toggle('hidden', !!hidden);
+    }
+    function clock(ms) {
+        const total = Math.max(0, Math.round((Number(ms) || 0) / 1000));
+        return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+    }
+    const dayStart = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+    function whenLabel(due, now = Date.now()) {
+        const days = Math.round((dayStart(due) - dayStart(now)) / DAY);
+        if (days <= 0) return 'next session';
+        if (days === 1) return 'tomorrow';
+        return `in ${days} days`;
+    }
 
-    function rcSourceList(tour) {
-        if (tour === 'custom') {
-            if (typeof customLocations !== 'undefined' && Array.isArray(customLocations)) return customLocations.slice();
-            if (typeof activeQuizData !== 'undefined' && Array.isArray(activeQuizData)) return activeQuizData.slice();
-            return [];
-        }
-        if (typeof store !== 'undefined' && store && store[tour] && Array.isArray(store[tour].locs)) return store[tour].locs.slice();
-        if (typeof globalLocations !== 'undefined' && Array.isArray(globalLocations)) return globalLocations.slice();
+    // ---------- Settings and saved progress ----------
+    function loadSettings() {
+        const saved = readJson(KEY_SETTINGS, {});
+        settings.tour = ['default', 'twoyear', 'custom'].includes(saved.tour) ? saved.tour : defaults.tour;
+        settings.count = COUNTS.includes(Number(saved.count)) ? Number(saved.count) : defaults.count;
+        settings.chunkSize = BLOCKS.includes(Number(saved.chunkSize)) ? Number(saved.chunkSize) : defaults.chunkSize;
+        settings.weak = !!saved.weak;
+        settings.geo = saved.geo !== false;
+    }
+    function readDeck(tour) {
+        const deck = readJson(KEY_DECK, {})[tour];
+        return deck && typeof deck === 'object' ? deck : {};
+    }
+    function writeDeck(tour, deck) {
+        const all = readJson(KEY_DECK, {});
+        all[tour] = deck;
+        writeJson(KEY_DECK, all);
+    }
+    function sourceList(tour) {
+        if (tour === 'custom') return typeof customLocations !== 'undefined' && Array.isArray(customLocations) ? customLocations.slice() : [];
+        if (typeof store !== 'undefined' && store && store[tour] && Array.isArray(store[tour].locs) && store[tour].locs.length) return store[tour].locs.slice();
+        if (typeof yearMode !== 'undefined' && yearMode === tour && typeof globalLocations !== 'undefined' && Array.isArray(globalLocations)) return globalLocations.slice();
         return [];
     }
-
-    function rcCandidates() {
-        const misses = typeof famReadMisses === 'function' ? famReadMisses(rcState.tour) : {};
-        const seen = typeof famReadSeen === 'function' ? famReadSeen(rcState.tour) : {};
-        let scored = rcSourceList(rcState.tour).map((loc, index) => {
-            const name = rcName(loc), key = rcKey(loc);
-            const miss = misses[name] || misses[key] || {};
-            const mark = seen[key] || {};
-            return {
-                loc,
-                index,
-                key,
-                miss: Number(miss.n) || 0,
-                missTime: Number(miss.t) || 0,
-                done: !!mark.done,
-                previewed: Number(mark.previewed) || 0
-            };
-        });
-        if (rcState.weak) scored = scored.filter(item => item.miss > 0);
-        if (rcState.unseen) scored = scored.filter(item => !item.done && !item.previewed);
-        scored.sort((a, b) => (b.miss - a.miss) || (b.missTime - a.missTime) || (b.previewed - a.previewed) || (a.index - b.index));
-        return scored.slice(0, rcState.count).map(item => item.loc);
+    function missCounts(tour) {
+        return tour !== 'custom' && typeof famReadMisses === 'function' ? famReadMisses(tour) : {};
     }
 
-    function rcCue(loc, index, label) {
-        const detail = loc.mnemonic || loc.fact || loc.hint || loc.region || loc.country || loc.category || label;
-        return `Stop ${index + 1} — recall ${rcName(loc)} at ${detail}.`;
+    function deckStats(tour) {
+        const deck = readDeck(tour), now = Date.now();
+        const stats = { total: 0, due: 0, fresh: 0, learning: 0, known: 0, longTerm: 0, nextDue: Infinity };
+        sourceList(tour).forEach(loc => {
+            stats.total++;
+            const card = deck[keyOf(loc)];
+            if (!card || !card.box) { stats.fresh++; return; }
+            if (card.due <= now) stats.due++; else stats.nextDue = Math.min(stats.nextDue, card.due);
+            if (card.box >= 5) stats.longTerm++; else if (card.box >= 3) stats.known++; else stats.learning++;
+        });
+        return stats;
     }
 
-    function rcMakeChunks(pool) {
-        const groups = new Map();
-        pool.forEach(loc => {
-            const label = String(loc.continent || loc.country || loc.region || loc.category || 'Mixed places');
-            if (!groups.has(label)) groups.set(label, []);
-            groups.get(label).push(loc);
+    // Due reviews first (weakest box, most overdue), then places missed in other modes,
+    // then new places in random order, then not-yet-due reviews if there is room left.
+    function buildPool() {
+        const tour = settings.tour, deck = readDeck(tour), now = Date.now();
+        const misses = missCounts(tour);
+        const missesFor = loc => Number((misses[nameOf(loc)] || misses[keyOf(loc)] || {}).n) || 0;
+        const due = [], weak = [], fresh = [], ahead = [], seen = new Set();
+        sourceList(tour).forEach(loc => {
+            const key = keyOf(loc);
+            if (seen.has(key)) return;
+            seen.add(key);
+            const card = deck[key];
+            if (card && card.box) (card.due <= now ? due : ahead).push({ loc, card, review: true });
+            else if (missesFor(loc) > 0) weak.push({ loc, n: missesFor(loc), review: false });
+            else fresh.push({ loc, review: false });
         });
-        const ordered = [];
-        [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0])).forEach(([label, places]) => {
-            const list = rcState.geo && typeof famRouteOrder === 'function' ? famRouteOrder(places) : places;
-            list.forEach(loc => ordered.push({ label, loc }));
-        });
-        const chunks = [];
-        for (let i = 0; i < ordered.length; i += rcState.chunkSize) {
-            chunks.push({ label: ordered[i].label, stops: ordered.slice(i, i + rcState.chunkSize).map(item => item.loc) });
+        due.sort((a, b) => (a.card.box - b.card.box) || (a.card.due - b.card.due));
+        weak.sort((a, b) => b.n - a.n);
+        ahead.sort((a, b) => a.card.due - b.card.due);
+        let ordered = settings.weak
+            ? [...due.filter(x => (x.card.lapses || 0) > 0 || x.card.box <= 2), ...weak]
+            : [...due, ...weak, ...shuffle(fresh)];
+        // Places that aren't due yet are only used once nothing else is left to study.
+        if (!settings.weak && !ordered.length) ordered.push(...ahead);
+        return ordered.slice(0, settings.count);
+    }
+
+    // Study blocks: places from the same region together, in route order when "group nearby" is on.
+    function makeBlocks(places) {
+        let ordered;
+        if (settings.geo) {
+            const groups = new Map();
+            places.forEach(loc => {
+                const label = String(loc.continent || loc.country || loc.region || loc.category || 'Mixed');
+                if (!groups.has(label)) groups.set(label, []);
+                groups.get(label).push(loc);
+            });
+            ordered = [];
+            [...groups.values()].forEach(list => ordered.push(...(typeof famRouteOrder === 'function' ? famRouteOrder(list) : list)));
+        } else ordered = shuffle(places);
+        const blocks = [];
+        for (let i = 0; i < ordered.length; i += settings.chunkSize) blocks.push(ordered.slice(i, i + settings.chunkSize));
+        // Don't leave a block of one: fold it into the block before.
+        if (blocks.length > 1 && blocks[blocks.length - 1].length === 1) blocks[blocks.length - 2].push(...blocks.pop());
+        return blocks;
+    }
+
+    // ---------- Map helpers ----------
+    const mapEl = () => document.getElementById('map-container');
+    const pinOf = marker => marker && typeof marker.getElement === 'function' ? marker.getElement()?.querySelector('.marker-pin') : null;
+
+    function addLabel(marker, text, sub, className, below = false) {
+        if (!marker || typeof marker.bindTooltip !== 'function') return;
+        const box = document.createElement('div');
+        const name = document.createElement('strong');
+        name.textContent = text;
+        box.append(name);
+        if (sub) {
+            const small = document.createElement('small');
+            small.textContent = sub;
+            box.append(small);
         }
-        return chunks;
+        marker.bindTooltip(box, { permanent: true, direction: below ? 'bottom' : 'top', offset: [0, below ? 14 : -14], className: `rc-label ${className || ''}`.trim(), interactive: false });
+        marker.openTooltip();
+        S.labelled.add(marker);
     }
 
-    function rcCurrentChunk() {
-        if (rcState.final && rcState.due.length) return { label: 'Final shuffle', stops: rcState.due.slice() };
-        return rcState.chunks[rcState.chunkIndex] || null;
+    function clearMarks() {
+        if (!S) return;
+        S.labelled.forEach(marker => { try { marker.unbindTooltip(); } catch (_) {} });
+        S.labelled.clear();
+        S.markers.forEach(marker => pinOf(marker)?.classList.remove('rc-focus', 'rc-answer', 'rc-wrong', 'rc-hit'));
+        mapEl()?.classList.remove('rc-studying');
+        if (typeof hlClear === 'function') hlClear();
     }
 
-    function rcTopTroublemakers() {
-        return Object.entries(rcState.misses)
-            .filter(([, count]) => Number(count) > 0)
-            .map(([key, count]) => ({
-                key,
-                count: Number(count),
-                loc: rcState.pool.find(loc => rcKey(loc) === key)
-            }))
-            .filter(item => !!item.loc)
-            .sort((a, b) => b.count - a.count || rcName(a.loc).localeCompare(rcName(b.loc)));
+    function fitTo(locs, maxZoom) {
+        if (typeof map === 'undefined' || !map || !locs.length || typeof L === 'undefined') return;
+        const bounds = L.latLngBounds(locs.map(loc => [loc.lat, loc.lng]));
+        const mobile = document.documentElement.classList.contains('is-mobile');
+        map.fitBounds(bounds, {
+            paddingTopLeft: [40, mobile ? 170 : 150],
+            paddingBottomRight: [40, 40],
+            maxZoom: maxZoom || 6,
+            animate: !reduced()
+        });
     }
 
-    function rcCheatSheet() {
-        const lines = [
-            `RAPID CRAM · ${rcTourLabel()}`,
-            `${Object.keys(rcState.mastered).length}/${rcState.pool.length} mastered · ${rcElapsed() ? rcFormatClock(rcElapsed()) : '00:00'} used`,
-            ''
+    // ---------- Banner on the map ----------
+    function banner({ phase, title, progress, action }) {
+        let el = document.getElementById('rc-drill-banner');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'rc-drill-banner';
+            el.setAttribute('role', 'status');
+            el.setAttribute('aria-live', 'polite');
+            document.getElementById('quiz-view')?.appendChild(el);
+        }
+        if (!el) return;
+        const small = document.createElement('small');
+        small.textContent = phase;
+        const strong = document.createElement('strong');
+        strong.textContent = title;
+        const parts = [small, strong];
+        if (progress) {
+            const span = document.createElement('span');
+            span.textContent = progress;
+            parts.push(span);
+        }
+        if (action) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'cm-btn go sm';
+            button.dataset.onClick = 'rapidCramReady';
+            button.textContent = action;
+            parts.push(button);
+        }
+        el.classList.toggle('has-action', !!action);
+        el.replaceChildren(...parts);
+        if (action) setTimeout(() => el.querySelector('button')?.focus({ preventScroll: true }), 60);
+    }
+    function removeBanner() { document.getElementById('rc-drill-banner')?.remove(); }
+
+    function setHud(done, total) {
+        setText('q-solved', done);
+        setText('q-total', total);
+        setText('q-score', Math.max(0, points).toLocaleString());
+    }
+
+    // ---------- Session flow ----------
+    function launchMap() {
+        const custom = S.tour === 'custom';
+        const random = document.getElementById('rand-locs');
+        const savedRandom = !!(random && random.checked);
+        const savedGlobal = globalLocations, savedCustom = customLocations;
+        if (random) random.checked = false;
+        gameMode = 'find';  // markers get find-mode click handlers and no name popups
+        if (custom) customLocations = S.places; else globalLocations = S.places;
+        try { startQuiz(custom ? 'custom' : 'default'); }
+        finally {
+            globalLocations = savedGlobal;
+            customLocations = savedCustom;
+            if (random) random.checked = savedRandom;
+        }
+        findQueue = [];
+        document.getElementById('find-banner')?.remove();
+        if (typeof map === 'undefined' || !map) return false;
+        map.eachLayer(layer => { if (layer && layer._loc) S.markers.set(keyOf(layer._loc), layer); });
+        return S.markers.size > 0;
+    }
+
+    function nextPhase() {
+        if (!S) return;
+        if (S.phase === 'idle' && S.reviews.length) return startRound('review', shuffle(S.reviews));
+        if (S.phase === 'idle' || S.phase === 'review' || S.phase === 'recall') {
+            S.blockIndex += 1;
+            if (S.blockIndex < S.blocks.length) return startStudy();
+            if (!S.blocks.length) return finish('complete');
+            return startRound('final', shuffle([...S.items.keys()]));
+        }
+        return finish('complete');
+    }
+
+    function startStudy() {
+        S.phase = 'study';
+        clearMarks();
+        const block = S.blocks[S.blockIndex];
+        S.studyKeys = block.map(keyOf);
+        mapEl()?.classList.add('rc-studying');
+        // Alternate labels above and below by latitude, so close neighbours don't cover each other.
+        block.slice().sort((a, b) => b.lat - a.lat).forEach((loc, index) => {
+            const key = keyOf(loc), marker = S.markers.get(key);
+            pinOf(marker)?.classList.add('rc-focus');
+            addLabel(marker, nameOf(loc), notes[key] || '', 'rc-label-study', index % 2 === 1);
+        });
+        fitTo(block, 6);
+        banner({
+            phase: `Study · block ${S.blockIndex + 1} of ${S.blocks.length}`,
+            title: `Learn where these ${block.length} places are`,
+            action: 'Hide names and test me'
+        });
+        setHud(0, block.length);
+    }
+
+    function startRound(phase, keys, extras = []) {
+        S.phase = phase;
+        clearMarks();
+        const need = phase === 'recall' ? 2 : 1;
+        S.round = [
+            ...keys.map(key => ({ key, need, streak: 0, nextAt: S.counter, done: false })),
+            // Places learned earlier in the session come back once, a few questions in.
+            ...extras.map(key => ({ key, need: 1, streak: 0, nextAt: S.counter + 2, done: false }))
         ];
-        rcState.pool.forEach((loc, index) => {
-            const key = rcKey(loc);
-            const miss = Number(rcState.misses[key]) || 0;
-            const note = rcState.notes[key] || '';
-            const detail = loc.mnemonic || loc.fact || loc.hint || loc.region || loc.country || loc.category || '';
-            lines.push(`${index + 1}. ${rcName(loc)}${miss ? ` · missed ${miss}×` : ''}${detail ? ` · ${detail}` : ''}${note ? ` · NOTE: ${note}` : ''}`);
+        fitTo(S.places, 7);
+        ask();
+    }
+
+    function phaseLabel() {
+        if (S.phase === 'review') return 'Review · from memory';
+        if (S.phase === 'final') return 'Final mix';
+        return `Find · block ${S.blockIndex + 1} of ${S.blocks.length}`;
+    }
+
+    function ask() {
+        if (!S) return;
+        const open = S.round.filter(r => !r.done);
+        if (!open.length) return nextPhase();
+        const choices = open.length > 1 ? open.filter(r => r.key !== S.lastKey) : open;
+        const ready = choices.filter(r => r.nextAt <= S.counter);
+        const from = ready.length ? ready : choices;
+        const soonest = Math.min(...from.map(r => r.nextAt));
+        S.current = shuffle(from.filter(r => r.nextAt === soonest))[0];
+        S.locked = false;
+        const done = S.round.length - open.length;
+        banner({ phase: phaseLabel(), title: nameOf(S.items.get(S.current.key).loc), progress: `${done}/${S.round.length}` });
+        setHud(done, S.round.length);
+    }
+
+    function onPinClick(marker, loc) {
+        if (!S || S.locked || !S.current) return;
+        if (S.phase === 'study') return showToast('Study the names first, then press "Hide names and test me".', 'info');
+        const r = S.current, item = S.items.get(r.key);
+        const clickedKey = keyOf(loc);
+        const right = clickedKey === r.key || (loc.id != null && loc.id === item.loc.id);
+        S.locked = true;
+        S.counter += 1;
+        S.lastKey = r.key;
+        item.asked += 1;
+        if (item.asked === 1) item.firstRight = right;
+        if (right) {
+            item.correct += 1;
+            r.streak += 1;
+            if (r.streak >= r.need) {
+                r.done = true;
+                if (S.phase !== 'final') S.learned.add(r.key);
+            } else r.nextAt = S.counter + GAP;
+            points += 100;
+            const pin = pinOf(marker);
+            pin?.classList.add('rc-hit');
+            setTimeout(() => pin?.classList.remove('rc-hit'), 400);
+            setTimeout(ask, reduced() ? 200 : 420);
+            return;
+        }
+        item.misses += 1;
+        item.confused[clickedKey] = (item.confused[clickedKey] || 0) + 1;
+        r.streak = 0;
+        r.need = Math.max(r.need, 2);   // after a miss, two spaced correct finds are needed
+        r.nextAt = S.counter + 2;
+        if (S.tour !== 'custom' && typeof yearMode !== 'undefined' && S.tour === yearMode && typeof recordMiss === 'function') recordMiss(nameOf(item.loc));
+        reveal(item, marker, loc);
+        setTimeout(() => { if (!S) return; clearMarks(); ask(); }, 2400);
+    }
+
+    // Wrong tap: show where the place really is, and name the pin that was tapped.
+    function reveal(item, wrongMarker, wrongLoc) {
+        const answer = S.markers.get(item.key);
+        pinOf(answer)?.classList.add('rc-answer');
+        pinOf(wrongMarker)?.classList.add('rc-wrong');
+        addLabel(answer, nameOf(item.loc), notes[item.key] ? `Cue: ${notes[item.key]}` : 'is here', 'rc-label-answer');
+        addLabel(wrongMarker, nameOf(wrongLoc), 'is what you tapped', 'rc-label-wrong');
+        if (typeof hlShow === 'function') setTimeout(() => { if (S) hlShow(item.loc); }, 0);
+        if (answer && typeof map !== 'undefined' && map && !map.getBounds().pad(-0.1).contains(answer.getLatLng())) {
+            fitTo([item.loc, wrongLoc], map.getZoom());
+        }
+        banner({ phase: 'Not quite', title: `${nameOf(item.loc)} is the gold pin`, progress: 'It comes back soon' });
+        if (typeof badInput === 'function') badInput(document.getElementById('rc-drill-banner'));
+    }
+
+    // Leitner update. A place only moves when it was asked this session.
+    function applySchedule(s, reason) {
+        const deck = readDeck(s.tour), now = Date.now();
+        const rows = [];
+        s.items.forEach(item => {
+            if (!item.asked) return;
+            const card = { box: 0, due: 0, lapses: 0, ...(deck[item.key] || {}) };
+            let outcome;
+            if (item.misses > 0) {
+                card.box = 1; card.due = now; card.lapses = (card.lapses || 0) + 1; outcome = 'again';
+            } else if (s.learned.has(item.key)) {
+                card.box = Math.min(5, (card.box || 0) + 1);
+                card.due = dayStart(now) + INTERVALS[card.box] * DAY;
+                outcome = 'up';
+            } else {
+                // Asked and right, but the session ended before it was learned: keep it due.
+                if (!card.box) card.box = 1;
+                card.due = Math.min(card.due || now, now);
+                outcome = 'same';
+            }
+            card.seen = now;
+            deck[item.key] = card;
+            rows.push({ key: item.key, loc: item.loc, misses: item.misses, confused: item.confused, firstRight: item.firstRight, box: card.box, due: card.due, outcome });
+        });
+        writeDeck(s.tour, deck);
+        return { reason, tour: s.tour, elapsed: now - s.startedAt, total: s.items.size, rows, names: s.names };
+    }
+
+    function finish(reason, { stay = false } = {}) {
+        if (!S) return;
+        const s = S;
+        clearMarks();
+        S = null;
+        removeBanner();
+        if (typeof timerInterval !== 'undefined' && timerInterval) clearInterval(timerInterval);
+        gameMode = s.savedGameMode;
+        summary = applySchedule(s, reason);
+        if (!stay) switchView('rapid-cram-view');
+        render();
+        if (!stay) showToast(reason === 'complete' ? 'Session complete. Your schedule is saved.' : 'Session ended. Places you answered are saved.', 'success');
+    }
+
+    // ---------- Screens ----------
+    function syncInputs() {
+        const set = (id, prop, value) => { const el = document.getElementById(id); if (el) el[prop] = value; };
+        set('rc-tour', 'value', settings.tour);
+        set('rc-count', 'value', String(settings.count));
+        set('rc-chunk', 'value', String(settings.chunkSize));
+        set('rc-weak', 'checked', settings.weak);
+        set('rc-geo', 'checked', settings.geo);
+    }
+
+    function renderSetup() {
+        setHidden('rc-setup', false);
+        setHidden('rc-summary', true);
+        syncInputs();
+        const stats = deckStats(settings.tour);
+        setText('rc-stat-due', stats.due);
+        setText('rc-stat-new', stats.fresh);
+        setText('rc-stat-learning', stats.learning);
+        setText('rc-stat-known', stats.known);
+        setText('rc-stat-long', stats.longTerm);
+        setText('rc-due-badge', stats.total ? `${stats.due} due today` : '');
+        if (!stats.total) return setText('rc-setup-note', 'This tour has no places yet. Pick another tour or add places first.');
+        const pool = buildPool();
+        if (!pool.length) return setText('rc-setup-note', settings.weak ? 'No weak spots yet. Turn off "Weak spots only" to learn new places.' : 'Nothing to study in this tour.');
+        const reviews = pool.filter(p => p.review).length, fresh = pool.length - reviews;
+        const blocks = Math.ceil(fresh / settings.chunkSize);
+        const parts = [];
+        if (reviews) parts.push(`review ${plural(reviews, 'place')} from memory`);
+        if (fresh) parts.push(`learn ${plural(fresh, 'new place')} in ${plural(blocks, 'block')}`);
+        let note = `This session: ${parts.join(', then ')}.`;
+        if (!stats.due && stats.nextDue !== Infinity) note += ` Your next review is ${whenLabel(stats.nextDue)}.`;
+        setText('rc-setup-note', note);
+    }
+
+    function renderSummary() {
+        setHidden('rc-setup', true);
+        setHidden('rc-summary', false);
+        const sm = summary;
+        setText('rc-summary-reason', sm.reason === 'complete' ? 'Session complete' : 'Ended early');
+        const learned = sm.rows.filter(r => r.outcome === 'up').length;
+        const firstRight = sm.rows.filter(r => r.firstRight).length;
+        setText('rc-summary-mastered', `${learned}/${sm.total} learned`);
+        setText('rc-summary-misses', `${firstRight}/${sm.rows.length} right first time`);
+        setText('rc-summary-time', `${clock(sm.elapsed)} spent`);
+
+        const buckets = new Map();
+        sm.rows.forEach(r => {
+            const label = r.outcome === 'up' ? whenLabel(r.due) : 'next session';
+            buckets.set(label, (buckets.get(label) || 0) + 1);
+        });
+        const order = label => label === 'next session' ? 0 : label === 'tomorrow' ? 1 : Number(label.replace(/\D/g, '')) || 99;
+        const parts = [...buckets.entries()].sort((a, b) => order(a[0]) - order(b[0])).map(([label, n]) => `${n} ${label}`);
+        setText('rc-summary-next', parts.length ? `Coming back: ${parts.join(' · ')}.` : 'No places were answered, so nothing was scheduled.');
+
+        const trouble = sm.rows.filter(r => r.misses > 0).sort((a, b) => b.misses - a.misses);
+        const list = document.getElementById('rc-trouble-list');
+        if (list) {
+            if (!trouble.length) {
+                const li = document.createElement('li');
+                li.textContent = sm.rows.length ? 'None. Every place was found without a miss.' : 'None yet.';
+                list.replaceChildren(li);
+            } else {
+                list.replaceChildren(...trouble.slice(0, 8).map((r, index) => troubleRow(r, index)));
+            }
+        }
+        setText('rc-cheat-sheet', cheatSheet());
+    }
+
+    function confusedWith(row) {
+        const top = Object.entries(row.confused || {}).sort((a, b) => b[1] - a[1])[0];
+        if (!top) return '';
+        const other = summary.names.get(top[0]);
+        return other ? `mixed up with ${other}` : '';
+    }
+
+    function troubleRow(r, index) {
+        const li = document.createElement('li');
+        li.className = 'rc-trouble';
+        const head = document.createElement('div');
+        const name = document.createElement('strong');
+        name.textContent = nameOf(r.loc);
+        const meta = [`missed ${r.misses}×`, confusedWith(r)].filter(Boolean).join(' · ');
+        head.append(name, document.createTextNode(` — ${meta}`));
+        const label = document.createElement('label');
+        label.htmlFor = `rc-note-${index}`;
+        label.textContent = `Memory cue for ${nameOf(r.loc)}`;
+        const input = document.createElement('textarea');
+        input.id = `rc-note-${index}`;
+        input.rows = 2;
+        input.maxLength = 300;
+        input.placeholder = 'A cue to help it stick. It shows on the map whenever you study or miss this place.';
+        input.value = notes[r.key] || '';
+        input.addEventListener('input', () => {
+            notes[r.key] = input.value.slice(0, 300);
+            writeJson(KEY_NOTES, notes);
+            setText('rc-cheat-sheet', cheatSheet());
+        });
+        li.append(head, label, input);
+        return li;
+    }
+
+    function cheatSheet() {
+        if (!summary) return '';
+        const tourName = summary.tour === 'custom' ? 'Private charts' : (summary.tour === 'twoyear' ? '2 Year' : '1 Year');
+        const lines = [`Lodestone™ · ${tourName}`, ''];
+        summary.rows.forEach((r, i) => {
+            const detail = r.loc.region || r.loc.country || r.loc.category || '';
+            const bits = [
+                detail,
+                r.misses ? `missed ${r.misses}×` : '',
+                confusedWith(r),
+                `next: ${r.outcome === 'up' ? whenLabel(r.due) : 'next session'}`,
+                notes[r.key] ? `cue: ${notes[r.key]}` : ''
+            ].filter(Boolean);
+            lines.push(`${i + 1}. ${nameOf(r.loc)} — ${bits.join(' · ')}`);
         });
         return lines.join('\n');
     }
 
-    function rcRenderStops(container, stops, label) {
-        if (!container) return;
-        const list = document.createElement('ol');
-        list.className = 'fam-stops rc-stops';
-        stops.forEach((loc, index) => {
-            const item = document.createElement('li');
-            const name = document.createElement('strong');
-            name.textContent = rcName(loc);
-            const note = rcState.notes[rcKey(loc)];
-            item.append(name, document.createTextNode(` — ${rcCue(loc, index, label)}${note ? ` · ${note}` : ''}`));
-            list.append(item);
-        });
-        container.replaceChildren(list);
+    function render() {
+        if (summary && !S) return renderSummary();
+        return renderSetup();
     }
 
-    function rcRenderNotes(container, stops) {
-        if (!container) return;
-        const trouble = stops.filter(loc => Number(rcState.misses[rcKey(loc)]) > 0);
-        if (!trouble.length) {
-            const empty = document.createElement('p');
-            empty.className = 'rc-note-empty';
-            empty.textContent = 'No troublemakers in this block yet. Wrong picks get a note field here.';
-            container.replaceChildren(empty);
-            return;
-        }
-        const rows = trouble.map((loc, index) => {
-            const key = rcKey(loc);
-            const row = document.createElement('div');
-            row.className = 'rc-note-row';
-            const label = document.createElement('label');
-            label.htmlFor = `rc-note-${index}`;
-            label.textContent = `Note for ${rcName(loc)}`;
-            const input = document.createElement('textarea');
-            input.id = `rc-note-${index}`;
-            input.rows = 2;
-            input.placeholder = 'One cue that will make this stick…';
-            input.value = rcState.notes[key] || '';
-            input.addEventListener('input', () => window.rapidCramNote(key, input.value));
-            row.append(label, input);
-            return row;
-        });
-        container.replaceChildren(...rows);
-    }
-
-    function rcSyncInputs() {
-        const tour = document.getElementById('rc-tour');
-        if (tour) tour.value = rcState.tour;
-        const count = document.getElementById('rc-count');
-        if (count) count.value = String(rcState.count);
-        const chunk = document.getElementById('rc-chunk');
-        if (chunk) chunk.value = String(rcState.chunkSize);
-        const weak = document.getElementById('rc-weak');
-        if (weak) weak.checked = rcState.weak;
-        const unseen = document.getElementById('rc-unseen');
-        if (unseen) unseen.checked = rcState.unseen;
-        const geo = document.getElementById('rc-geo');
-        if (geo) geo.checked = rcState.geo;
-    }
-
-    function rcPaintClock() {
-        const text = rcState.clockHidden ? '--:--' : rcFormatClock(rcRemaining());
-        rcSetText('rc-clock', text);
-        const clock = document.getElementById('rc-clock');
-        if (clock) clock.classList.toggle('hidden', rcState.clockHidden);
-        const banner = document.getElementById('rc-drill-banner');
-        if (banner && banner.firstChild) {
-            banner.firstChild.textContent = `Rapid cram · S${rcSprint()} · ${rcState.paused ? 'paused' : (rcState.clockHidden ? 'timer hidden' : text)}`;
-        }
-    }
-
-    function rcStopClock() {
-        if (rcState.timer) clearInterval(rcState.timer);
-        rcState.timer = null;
-    }
-
-    function rcStartClock() {
-        rcStopClock();
-        rcPaintClock();
-        rcState.timer = setInterval(() => {
-            rcPaintClock();
-            if (Date.now() >= rcState.deadline) window.rapidCramFinish('time');
-        }, 1000);
-    }
-
-    function rcRenderSetup() {
-        rcSetHidden('rc-setup', false);
-        rcSetHidden('rc-card', true);
-        rcSetHidden('rc-summary', true);
-        rcSyncInputs();
-        const available = rcSourceList(rcState.tour).length;
-        const matched = rcCandidates().length;
-        rcSetText('rc-setup-note', available
-            ? `${matched} of ${available} places match. Each block is recalled twice; misses return in the final shuffle.`
-            : 'Add places to this tour first, then start the cram.');
-    }
-
-    function rcRenderCard() {
-        const chunk = rcCurrentChunk();
-        if (!chunk) return window.rapidCramFinish('complete');
-        rcSetHidden('rc-setup', true);
-        rcSetHidden('rc-card', false);
-        rcSetHidden('rc-summary', true);
-        const blocks = rcState.chunks.length + (rcState.due.length ? 1 : 0);
-        const block = rcState.final ? blocks : rcState.chunkIndex + 1;
-        rcSetText('rc-phase', rcState.final ? 'Final shuffle' : `Block ${block} of ${blocks}`);
-        rcSetText('rc-title', chunk.label);
-        rcSetText('rc-meta', `${chunk.stops.length} places · sprint ${rcSprint()} of 3 · ${rcState.paused ? 'clock paused' : 'recall twice to master'}`);
-        rcRenderStops(document.getElementById('rc-stops'), chunk.stops, chunk.label);
-        rcRenderNotes(document.getElementById('rc-notes'), chunk.stops);
-        const track = document.getElementById('rc-track-fill');
-        if (track) track.style.width = `${blocks ? ((block - 1) / blocks) * 100 : 0}%`;
-        rcPaintClock();
-        const mastered = Object.keys(rcState.mastered).length;
-        rcSetText('rc-drill-btn', `Recall ${chunk.stops.length} places${mastered ? ` · ${mastered} mastered` : ''}`);
-        const trouble = rcTopTroublemakers().length;
-        rcSetHidden('rc-final-btn', !(trouble > 0 && !rcState.final && rcState.chunkIndex >= rcState.chunks.length - 1));
-        rcSetText('rc-final-btn', `Final shuffle · ${trouble}`);
-        rcSetText('rc-pause-btn', rcState.paused ? 'Resume clock' : 'Pause clock');
-        rcSetText('rc-hide-btn', rcState.clockHidden ? 'Show clock' : 'Hide clock');
-    }
-
-    function rcRenderSummary() {
-        rcSetHidden('rc-setup', true);
-        rcSetHidden('rc-card', true);
-        rcSetHidden('rc-summary', false);
-        const summary = rcState.summary || {};
-        rcSetText('rc-summary-reason', summary.reason === 'time' ? 'Time is up — here is the debrief.'
-            : (summary.reason === 'early' ? 'Cram stopped early — here is the debrief.'
-                : 'Cram complete — here is the debrief.'));
-        rcSetText('rc-summary-mastered', `${Object.keys(rcState.mastered).length}/${rcState.pool.length} mastered`);
-        const wrong = Object.values(rcState.misses).reduce((total, count) => total + (Number(count) || 0), 0);
-        rcSetText('rc-summary-misses', `${wrong} wrong pick${wrong === 1 ? '' : 's'}`);
-        rcSetText('rc-summary-time', `${rcFormatClock(summary.elapsed || 0)} used`);
-        const list = document.getElementById('rc-trouble-list');
-        if (list) {
-            const top = rcTopTroublemakers().slice(0, 5);
-            if (!top.length) {
-                const item = document.createElement('li');
-                item.textContent = 'No troublemakers — clean pass.';
-                list.replaceChildren(item);
-            } else {
-                list.replaceChildren(...top.map(entry => {
-                    const item = document.createElement('li');
-                    const note = rcState.notes[entry.key];
-                    item.textContent = `${rcName(entry.loc)} — ${entry.count}×${note ? ` · ${note}` : ''}`;
-                    return item;
-                }));
-            }
-        }
-        rcSetText('rc-cheat-sheet', rcCheatSheet());
-    }
-
-    function rcRender() {
-        if (rcState.summary) return rcRenderSummary();
-        if (!rcState.active || rcState.phase === 'setup') return rcRenderSetup();
-        return rcRenderCard();
-    }
-
-    function rcCleanupDrill() {
-        document.getElementById('rc-drill-banner')?.remove();
-        document.getElementById('find-banner')?.remove();
-        document.getElementById('fam-drill-banner')?.remove();
-        document.querySelectorAll('.marker-pin.rc-reveal').forEach(el => el.classList.remove('rc-reveal'));
-        if (typeof hlClear === 'function') hlClear();
-    }
-
-    function rcMarker(loc) {
-        if (!loc || typeof map === 'undefined' || !map || typeof map.eachLayer !== 'function') return null;
-        let found = null;
-        map.eachLayer(layer => { if (!found && layer && layer._loc && layer._loc.id === loc.id) found = layer; });
-        return found;
-    }
-
-    function rcSetMarkerIcon(marker, solved) {
-        if (!marker || typeof marker.setIcon !== 'function' || typeof L === 'undefined') return;
-        const icons = typeof HeroMap !== 'undefined' && typeof HeroMap.markerIcons === 'function' ? HeroMap.markerIcons() : null;
-        const icon = solved ? icons?.solved : icons?.unsolved;
-        marker.setIcon(icon || L.divIcon({
-            className: 'custom-div-icon',
-            html: `<div class="marker-pin ${solved ? 'solved' : 'unsolved'}"></div>`,
-            iconSize: [26, 26],
-            iconAnchor: [13, 13]
-        }));
-        marker._rcDone = !!solved;
-    }
-
-    function rcPaintMarkerStates() {
-        const current = rcDrill.queue[rcDrill.index];
-        (typeof activeQuizData !== 'undefined' && Array.isArray(activeQuizData) ? activeQuizData : []).forEach(loc => {
-            const marker = rcMarker(loc);
-            if (!marker) return;
-            const key = rcKey(loc);
-            rcSetMarkerIcon(marker, !!rcState.mastered[key] && (!current || current.key !== key));
-        });
-        if (current) {
-            const marker = rcMarker(current.loc);
-            if (marker) rcSetMarkerIcon(marker, false);
-        }
-    }
-
-    function rcShowCurrent(show) {
-        const current = rcDrill.queue[rcDrill.index];
-        if (!current) return;
-        const marker = rcMarker(current.loc);
-        const pin = marker && typeof marker.getElement === 'function' ? marker.getElement() : null;
-        if (pin) pin.classList.toggle('rc-reveal', !!show);
-        if (show && typeof hlShow === 'function') hlShow(current.loc);
-        if (!show && typeof hlClear === 'function') hlClear();
-    }
-
-    function rcDrillBanner() {
-        const banner = document.getElementById('rc-drill-banner');
-        if (!rcDrill.active || !rcDrill.queue.length) {
-            if (banner) banner.remove();
-            return;
-        }
-        let el = banner;
-        if (!el) {
-            el = document.createElement('div');
-            el.id = 'rc-drill-banner';
-            document.getElementById('quiz-view')?.appendChild(el);
-        }
-        if (!el) return;
-        el.innerHTML = '<small></small><strong></strong><span></span>';
-        rcPaintClock();
-        el.lastChild.textContent = rcName(rcDrill.queue[rcDrill.index]?.loc);
-        rcSetText('q-solved', String(rcDrill.done));
-        rcSetText('q-total', String(rcDrill.queue.length));
-        rcCleanupBaseBanners();
-    }
-
-    function rcCleanupBaseBanners() {
-        document.getElementById('find-banner')?.remove();
-        document.getElementById('fam-drill-banner')?.remove();
-    }
-
-    function rcDrillClick(marker, loc) {
-        if (rcState.paused) return showToast('Clock paused — resume to keep drilling.', 'info');
-        const item = rcDrill.queue[rcDrill.index];
-        if (!item || marker._rcDone) return;
-        if (loc.id !== item.loc.id) {
-            rcState.attempts[item.key] = (Number(rcState.attempts[item.key]) || 0) + 1;
-            rcState.misses[item.key] = (Number(rcState.misses[item.key]) || 0) + 1;
-            item.hits = 0;
-            rcDrill.queue.push({ loc: item.loc, key: item.key, hits: 0 });
-            const stat = typeof quizStats !== 'undefined' ? quizStats[item.loc.id] : null;
-            if (stat) stat.mistakes += 1;
-            if (typeof recordMiss === 'function') recordMiss(rcName(item.loc));
-            if (typeof badInput === 'function') badInput(document.getElementById('rc-drill-banner'));
-            const insult = typeof quizInsult === 'function' ? quizInsult() : '';
-            showToast(insult ? `Not that one — ${insult} Add a note and it will come back.` : 'Not that one — add a note and it will come back.', 'error');
-            rcPaintMarkerStates();
-            rcShowCurrent(true);
-            rcDrillBanner();
-            return;
-        }
-        rcState.attempts[item.key] = (Number(rcState.attempts[item.key]) || 0) + 1;
-        item.hits += 1;
-        rcDrill.done += 1;
-        points += 1000;
-        const stat = typeof quizStats !== 'undefined' ? quizStats[item.loc.id] : null;
-        if (stat) stat.solved = true;
-        if (item.hits >= rcDrill.need) rcState.mastered[item.key] = true;
-        else rcDrill.queue.push({ loc: item.loc, key: item.key, hits: item.hits });
-        rcSetMarkerIcon(marker, true);
-        rcSetText('q-score', Math.max(0, points).toLocaleString());
-        rcShowCurrent(false);
-        rcDrill.index += 1;
-        rcPaintMarkerStates();
-        rcDrillBanner();
-        if (rcDrill.index >= rcDrill.queue.length) setTimeout(rcDrillFinish, 500);
-        else rcShowCurrent(true);
-    }
-
-    function rcDrillFinish() {
-        rcDrill.active = false;
-        rcDrill.pending = false;
-        rcCleanupDrill();
-        if (typeof timerInterval !== 'undefined' && timerInterval) clearInterval(timerInterval);
-        if (rcState.final) return window.rapidCramFinish('complete');
-        rcState.chunkIndex += 1;
-        rcState.phase = 'preview';
-        if (rcState.chunkIndex >= rcState.chunks.length) {
-            const trouble = rcTopTroublemakers();
-            if (trouble.length && Date.now() < rcState.deadline) {
-                rcState.due = rcShuffle(trouble.map(entry => entry.loc));
-                rcState.final = true;
-                showToast(`Final shuffle of ${rcState.due.length} troublemaker${rcState.due.length === 1 ? '' : 's'}.`, 'info');
-            } else return window.rapidCramFinish('complete');
-        } else showToast('Block complete. Recall the next one.', 'success');
-        switchView('rapid-cram-view');
-        rcRender();
-    }
-
+    // ---------- Actions ----------
     window.rapidCramSetting = function (key, value) {
-        if (key === 'tour') rcState.tour = ['default', 'twoyear', 'custom'].includes(value) ? value : 'default';
-        else if (key === 'count') rcState.count = [15, 18, 20].includes(Number(value)) ? Number(value) : 18;
-        else if (key === 'chunkSize') rcState.chunkSize = [5, 6].includes(Number(value)) ? Number(value) : 6;
-        else if (key === 'weak') rcState.weak = !!value;
-        else if (key === 'unseen') rcState.unseen = !!value;
-        else if (key === 'geo') rcState.geo = !!value;
-        rcSaveSettings();
-        if (!rcState.active && !rcState.summary) rcRender();
-    };
-
-    window.rapidCramNote = function (key, value) {
-        rcState.notes[String(key)] = String(value).slice(0, 300);
-        rcWriteJson(RC_KEY_NOTES, rcState.notes);
-        if (rcState.summary) rcSetText('rc-cheat-sheet', rcCheatSheet());
+        if (key === 'tour') settings.tour = ['default', 'twoyear', 'custom'].includes(value) ? value : 'default';
+        else if (key === 'count') settings.count = COUNTS.includes(Number(value)) ? Number(value) : defaults.count;
+        else if (key === 'chunkSize') settings.chunkSize = BLOCKS.includes(Number(value)) ? Number(value) : defaults.chunkSize;
+        else if (key === 'weak') settings.weak = !!value;
+        else if (key === 'geo') settings.geo = !!value;
+        writeJson(KEY_SETTINGS, settings);
+        if (!S && !summary) renderSetup();
     };
 
     window.rapidCramStart = function () {
-        if (rcState.active) return showToast('A cram is already running. Finish it first.', 'info');
-        const available = rcSourceList(rcState.tour).length;
-        const pool = rcCandidates();
-        if (!pool.length) return showToast(available ? 'No places match these filters.' : 'Add places to this tour first.', 'error');
-        rcState.active = true;
-        rcState.summary = null;
-        rcState.phase = 'preview';
-        rcState.pool = pool;
-        rcState.chunks = rcMakeChunks(pool);
-        rcState.chunkIndex = 0;
-        rcState.hits = {};
-        rcState.attempts = {};
-        rcState.misses = {};
-        rcState.mastered = {};
-        rcState.due = [];
-        rcState.final = false;
-        rcState.startedAt = Date.now();
-        rcState.deadline = rcState.startedAt + RC_LIMIT * 1000;
-        rcState.paused = false;
-        rcState.pausedRemaining = RC_LIMIT * 1000;
-        rcState.clockHidden = false;
-        rcStartClock();
-        switchView('rapid-cram-view');
-        rcRender();
-        showToast('45-minute cram started. Recall twice to master.', 'info');
-    };
-
-    window.rapidCramRecall = function () {
-        if (!rcState.active || rcState.summary || rcState.paused) return showToast(rcState.paused ? 'Resume the clock first.' : 'Start a cram first.', 'info');
-        if (Date.now() >= rcState.deadline) return window.rapidCramFinish('time');
-        const chunk = rcCurrentChunk();
-        if (!chunk || !chunk.stops.length) return showToast('No places in this block.', 'error');
-        rcDrill.queue = rcShuffle(chunk.stops.map(loc => ({ loc, key: rcKey(loc), hits: 0 })));
-        rcDrill.index = 0;
-        rcDrill.done = 0;
-        rcDrill.need = 2;
-        rcDrill.label = chunk.label;
-        rcDrill.tour = rcState.tour;
-        rcDrill.pending = true;
-        startQuiz(rcState.tour);
-    };
-
-    window.rapidCramFinal = function () {
-        if (!rcState.active || rcState.summary) return showToast('Start a cram first.', 'info');
-        const trouble = rcTopTroublemakers();
-        if (!trouble.length) return showToast('No troublemakers to shuffle yet.', 'info');
-        rcState.due = rcShuffle(trouble.map(entry => entry.loc));
-        rcState.final = true;
-        rcState.phase = 'preview';
-        rcRender();
-        showToast(`Final shuffle ready — ${rcState.due.length} place${rcState.due.length === 1 ? '' : 's'}.`, 'info');
-    };
-
-    window.rapidCramTogglePause = function () {
-        if (!rcState.active || rcState.summary) return;
-        if (rcState.paused) {
-            rcState.deadline = Date.now() + rcState.pausedRemaining;
-            rcState.paused = false;
-            rcStartClock();
-        } else {
-            rcState.pausedRemaining = rcRemaining();
-            rcState.paused = true;
-            rcStopClock();
+        if (S) return showToast('A session is already running.', 'info');
+        const places = sourceList(settings.tour);
+        if (!places.length) return showToast('This tour has no places yet.', 'error');
+        const pool = buildPool();
+        if (!pool.length) return showToast(settings.weak ? 'No weak spots yet. Turn off "Weak spots only".' : 'Nothing to study in this tour.', 'error');
+        const items = new Map();
+        pool.forEach(p => items.set(keyOf(p.loc), { key: keyOf(p.loc), loc: p.loc, review: p.review, asked: 0, correct: 0, misses: 0, firstRight: false, confused: {} }));
+        S = {
+            tour: settings.tour,
+            places,
+            names: new Map(places.map(loc => [keyOf(loc), nameOf(loc)])),
+            items,
+            reviews: pool.filter(p => p.review).map(p => keyOf(p.loc)),
+            blocks: makeBlocks(pool.filter(p => !p.review).map(p => p.loc)),
+            blockIndex: -1,
+            phase: 'idle',
+            round: [],
+            studyKeys: [],
+            counter: 0,
+            current: null,
+            lastKey: null,
+            locked: false,
+            learned: new Set(),
+            markers: new Map(),
+            labelled: new Set(),
+            savedGameMode: typeof gameMode !== 'undefined' ? gameMode : 'identify',
+            startedAt: Date.now()
+        };
+        summary = null;
+        if (!launchMap()) {
+            gameMode = S.savedGameMode;
+            S = null;
+            return showToast('The map could not load. Try again.', 'error');
         }
-        rcRender();
+        nextPhase();
     };
 
-    window.rapidCramToggleClock = function () {
-        rcState.clockHidden = !rcState.clockHidden;
-        rcPaintClock();
-        if (rcState.active && !rcState.summary) rcRenderCard();
-    };
-
-    window.rapidCramFinish = function (reason = 'early') {
-        if (!rcState.active && !rcState.summary) return;
-        rcStopClock();
-        rcDrill.active = false;
-        rcDrill.pending = false;
-        rcCleanupDrill();
-        if (typeof timerInterval !== 'undefined' && timerInterval) clearInterval(timerInterval);
-        const wasActive = rcState.active;
-        rcState.active = false;
-        rcState.phase = 'summary';
-        rcState.summary = { reason, elapsed: rcState.startedAt && wasActive ? rcElapsed() : (rcState.summary?.elapsed || 0) };
-        switchView('rapid-cram-view');
-        rcRender();
-        showToast(reason === 'time' ? 'Time is up — debrief ready.' : 'Cram debrief ready.', reason === 'time' ? 'info' : 'success');
-    };
-
-    window.rapidCramExit = function () {
-        rcStopClock();
-        rcDrill.active = false;
-        rcDrill.pending = false;
-        rcCleanupDrill();
-        if (typeof timerInterval !== 'undefined' && timerInterval) clearInterval(timerInterval);
-        rcState.active = false;
-        rcState.summary = null;
-        rcState.phase = 'setup';
-        switchView('home-view');
-        rcRender();
+    window.rapidCramReady = function () {
+        if (!S || S.phase !== 'study') return;
+        const keys = S.studyKeys.slice();
+        const earlier = shuffle([...S.learned].filter(key => !keys.includes(key))).slice(0, 2);
+        startRound('recall', shuffle(keys), earlier);
     };
 
     window.rapidCramReset = function () {
-        rcStopClock();
-        rcDrill.active = false;
-        rcDrill.pending = false;
-        rcCleanupDrill();
-        rcState.active = false;
-        rcState.summary = null;
-        rcState.phase = 'setup';
-        rcRender();
+        summary = null;
+        renderSetup();
+        document.getElementById('rapid-cram-view')?.scrollTo?.(0, 0);
     };
 
     window.rapidCramCopy = function () {
-        const text = document.getElementById('rc-cheat-sheet')?.textContent || rcCheatSheet();
+        const text = cheatSheet();
         if (typeof window.clCopyText === 'function') return window.clCopyText(text, 'Cheat sheet copied.', 'Cheat sheet copied.');
-        const done = () => showToast('Cheat sheet copied.', 'success');
-        const legacy = () => {
-            const input = document.createElement('textarea');
-            input.value = text;
-            input.setAttribute('readonly', '');
-            input.style.position = 'fixed';
-            input.style.opacity = '0';
-            document.body.appendChild(input);
-            input.select();
-            document.execCommand('copy');
-            input.remove();
-        };
-        try { navigator.clipboard.writeText(text).then(done).catch(() => { legacy(); done(); }); }
-        catch (_) { legacy(); done(); }
-    };
-
-    const rcBaseStartQuiz = window.startQuiz;
-    window.startQuiz = function (mode) {
-        if (!rcDrill.pending) return rcBaseStartQuiz(mode);
-        rcDrill.pending = false;
-        const random = document.getElementById('rand-locs');
-        const savedRandom = !!(random && random.checked);
-        if (random) random.checked = false;
-        const hasDaily = typeof dailyLaunch !== 'undefined';
-        const savedDaily = hasDaily ? dailyLaunch : null;
-        if (hasDaily) dailyLaunch = false;
-        if (typeof setGameMode === 'function') setGameMode('find');
-        const subset = rcDrill.queue.map(item => item.loc);
-        const custom = rcDrill.tour === 'custom';
-        const savedGlobal = globalLocations;
-        const savedCustom = customLocations;
-        if (custom) customLocations = subset; else globalLocations = subset;
-        let result;
-        try { result = rcBaseStartQuiz(rcDrill.tour); }
-        finally {
-            globalLocations = savedGlobal;
-            customLocations = savedCustom;
-            if (hasDaily) dailyLaunch = savedDaily;
-            if (random) random.checked = savedRandom;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            return navigator.clipboard.writeText(text)
+                .then(() => showToast('Cheat sheet copied.', 'success'))
+                .catch(() => showToast('Copy failed. Select the text and copy it instead.', 'error'));
         }
-        findQueue = [];
-        rcDrill.active = true;
-        rcPaintMarkerStates();
-        rcDrillBanner();
-        rcShowCurrent(true);
-        return result;
+        showToast('Copy failed. Select the text and copy it instead.', 'error');
     };
 
-    const rcBaseFindClick = window.findClick;
+    // ---------- Hooks into the quiz map ----------
+    const baseFindClick = window.findClick;
     window.findClick = function (marker, loc) {
-        if (rcDrill.active) return rcDrillClick(marker, loc);
-        return rcBaseFindClick ? rcBaseFindClick(marker, loc) : undefined;
+        if (S) return onPinClick(marker, loc);
+        return baseFindClick ? baseFindClick(marker, loc) : undefined;
     };
 
-    const rcBaseEndQuizEarly = window.endQuizEarly;
+    const baseEndQuizEarly = window.endQuizEarly;
     window.endQuizEarly = function () {
-        if (rcDrill.active || (rcState.active && !rcState.summary)) return window.rapidCramFinish('early');
-        return rcBaseEndQuizEarly ? rcBaseEndQuizEarly() : undefined;
+        if (S) return finish('early');
+        return baseEndQuizEarly ? baseEndQuizEarly() : undefined;
     };
 
-    onViewChange(id => {
-        if (rcDrill.active && id !== 'quiz-view') {
-            rcDrill.active = false;
-            rcDrill.pending = false;
-            rcCleanupDrill();
-            if (typeof timerInterval !== 'undefined' && timerInterval) clearInterval(timerInterval);
-        }
-    }, { before: true });
+    // Leaving the map mid-session saves what was answered.
+    onViewChange(id => { if (S && id !== 'quiz-view') finish('early', { stay: true }); }, { before: true });
+    onViewChange(id => { if (id === 'rapid-cram-view' && !S) render(); });
+    window.addEventListener('hero-location-data-ready', () => { if (!S && !summary) renderSetup(); });
 
-    rcLoadSettings();
-    rcState.notes = rcReadJson(RC_KEY_NOTES, {});
-    rcSyncInputs();
-    rcRender();
-    if (window.lucide) lucide.createIcons();
+    loadSettings();
+    notes = readJson(KEY_NOTES, {});
+    render();
 })();

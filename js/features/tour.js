@@ -4,7 +4,7 @@
 const TUT = [
     { view: 'home-view', sel: '#global-quiz-title', h: 'Welcome to Hero', p: 'Named for Herodotus, the “father of history.” Take a quick guided walk through the places to explore.', tag: 'YOUR FIELD GUIDE' },
     { view: 'home-view', sel: '#year-toggle', h: 'Choose your tour', p: 'Switch between the 1 Year and 2 Year collections. Try either button now—the highlighted controls stay interactive. Your progress and leaderboards are kept separate.', tag: 'START HERE' },
-    { view: 'home-view', sel: '.home-setup', h: 'Choose how to play', p: 'Name the Place asks you to identify a marker. Find the Land gives you a name to locate. Study tools below the start buttons cover missed places, a 45-minute cram and familiarization.', tag: 'TWO WAYS TO PLAY' },
+    { view: 'home-view', sel: '.home-setup', h: 'Choose how to play', p: 'Name the Place asks you to identify a marker. Find the Land gives you a name to locate. Study tools below the start buttons cover missed places, Lodestone™ spaced review and familiarization.', tag: 'TWO WAYS TO PLAY' },
     { view: 'leaderboard-view', sel: '#leaderboard-list', h: 'Hall of Heroes', p: 'Compare top scores for both tours and see how your time and accuracy stack up.', tag: 'THE HONOR ROLL' },
     { view: 'custom-loc-view', sel: '#user-place-name', h: 'Private Charts', p: 'Build a personal study map by searching for places or importing a list of coordinates.', tag: 'MAKE A MAP YOURS' },
     { view: 'announcements-view', sel: '#announcements-view h2', h: 'Stay in the loop', p: 'Find global announcements here. The Chronicle keeps a record of what has changed.', tag: 'NEWS & UPDATES' },
