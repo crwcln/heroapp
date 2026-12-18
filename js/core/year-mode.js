@@ -10,40 +10,14 @@ const store = {
 };
 let lbUnsub = null;
 
-let yearTextSequence = 0;
 const yearMotionDisabled = () => document.documentElement.dataset.motion === 'off' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 function animateYearTitle(el, value, enabled) {
     if (!el) return;
-    const sequence = ++yearTextSequence;
-    if (el._yearFrame) cancelAnimationFrame(el._yearFrame);
-    if (!enabled || yearMotionDisabled()) { el.textContent = value; el.classList.remove('year-title-decoding'); el.removeAttribute('aria-label'); return; }
-    const chars = Array.from(String(value));
-    const glyphs = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    const spans = chars.map((char, index) => {
-        if (char === ' ') return document.createTextNode(' ');
-        const span = document.createElement('span');
-        span.className = 'year-letter-roll';
-        span.setAttribute('aria-hidden', 'true');
-        span.style.setProperty('--letter-delay', `${Math.min(index * 18, 220)}ms`);
-        span.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
-        return span;
-    });
-    el.setAttribute('aria-label', value);
-    el.classList.add('year-title-decoding');
-    el.replaceChildren(...spans);
-    const started = performance.now(), duration = 650;
-    const draw = now => {
-        if (sequence !== yearTextSequence || !el.isConnected) return;
-        const progress = Math.min(1, (now - started) / duration);
-        const settled = Math.floor(Math.max(0, Math.min(1, (progress - .12) / .82)) * chars.length);
-        spans.forEach((span, index) => {
-            if (chars[index] === ' ') return;
-            span.textContent = index < settled || progress === 1 ? chars[index] : glyphs[Math.floor(Math.random() * glyphs.length)];
-        });
-        if (progress < 1) el._yearFrame = requestAnimationFrame(draw);
-        else { el.textContent = value; el.classList.remove('year-title-decoding'); el.removeAttribute('aria-label'); el._yearFrame = 0; }
-    };
-    el._yearFrame = requestAnimationFrame(draw);
+    el.textContent = value;
+    el.classList.remove('year-title-swap');
+    if (!enabled || yearMotionDisabled()) return;
+    void el.offsetWidth;   // restart the crossfade when the year changes again quickly
+    el.classList.add('year-title-swap');
 }
 function rollYearNumber(el, target, suffix = '', enabled = true) {
     if (!el) return;

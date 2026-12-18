@@ -1,4 +1,4 @@
-.ann-card { border: 1px solid var(--line); border-radius: 16px; background: var(--field); overflow: hidden; animation: rowIn .4s ease both; }
+.ann-card { border: 1px solid var(--line); border-radius: 16px; background: var(--field); overflow: hidden; animation: rowIn .2s ease-out both; }
 .ann-head { padding: 16px 18px 12px; background: linear-gradient(135deg, rgba(var(--brand-rgb),.1), rgba(var(--sec-rgb),.08)); }
 .ann-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
 .ann-tag { padding: 2px 9px; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; background: rgba(var(--brand-rgb),.16); color: var(--brand-600); }

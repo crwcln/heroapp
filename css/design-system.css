@@ -109,7 +109,7 @@ button.cm-btn:disabled, button[disabled], [role="button"][aria-disabled="true"] 
 #home-view .grid > button:nth-child(2) > svg { color:var(--sec); }
 #home-view > .glass-panel { border-color:rgba(var(--sec-rgb),.2); }
 #home-custom-cards > * { border-left:2px solid rgba(var(--sec-rgb),.35); transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease; }
-#home-custom-cards > *:hover { transform:translateY(-2px); border-left-color:var(--sec); box-shadow:var(--hero-shadow-popover); }
+#home-custom-cards > *:hover { border-left-color:var(--sec); box-shadow:var(--hero-shadow-popover); }
 .daily-challenge-card { border:1px solid rgba(var(--sec-rgb),.36); border-left:3px solid var(--sec); border-radius:22px; background:var(--field); }
 html.dark .daily-challenge-card { border-color:rgba(var(--sec-rgb),.36); border-left-color:var(--sec); background:var(--field); }
 .daily-challenge-card::after { display:none; }
@@ -120,7 +120,6 @@ html.dark .daily-challenge-copy h3 { color:var(--ink-50,#f4f5f8); }
 .st-card, .st-chip { border:1px solid var(--line); border-radius:16px; background:var(--field); }
 .st-chip.on, .st-card.on { border-color:var(--sec); color:var(--brand-700); background:rgba(var(--sec-rgb),.12); }
 html.dark .st-chip.on, html.dark .st-card.on { color:#f1d77a; }
-#leaderboard-list > div:hover, #daily-leaderboard-list > div:hover { transform:translateY(-1px); }
 
 /* Segmented navigation for admin, leaderboard, and mode choices. */
 #admin-tabs, .daily-lb-tabs, #year-toggle {
@@ -209,11 +208,6 @@ input:not([type="checkbox"]):not([type="radio"]), textarea, select, .fb-input { 
 .qtip-b { border:1px solid rgba(var(--sec-rgb),.24); border-radius:14px; background:var(--brand-700); box-shadow:var(--hero-shadow-popover); }
 
 /* Ambient motion stays on transform while pointer parallax owns translate, so neither overwrites the other. */
-#fx-a { translate:var(--fx-a-x,0px) var(--fx-a-y,0px); animation:heroAtlasDrift 34s cubic-bezier(.45,0,.55,1) infinite alternate; will-change:transform,translate; }
-#fx-b { translate:var(--fx-b-x,0px) var(--fx-b-y,0px); animation:heroAtlasGlow 46s cubic-bezier(.45,0,.55,1) infinite alternate; will-change:transform,translate; }
-@keyframes heroAtlasDrift { from { transform:translate3d(0,0,0) scale(1); } to { transform:translate3d(18px,-14px,0) scale(1.05); } }
-@keyframes heroAtlasGlow { from { transform:translate3d(0,0,0) scale(1); } to { transform:translate3d(-24px,18px,0) scale(1.1); } }
-html[data-motion=off] #fx-a, html[data-motion=off] #fx-b { animation:none!important; translate:0 0!important; }
 
 @supports (corner-shape:squircle) {
   :where(.glass-panel,.daily-challenge-card,.beta-callout,.hc-card,.ann-card,.rv-row,.st-card,.st-chip,
@@ -243,7 +237,6 @@ html[data-motion=off] #fx-a, html[data-motion=off] #fx-b { animation:none!import
 }
 :is(button,a,[role="button"]):hover:not(:disabled) svg,
 :is(button,a,[role="button"]):focus-visible svg { color:var(--sec); }
-:is(button,a,[role="button"]):hover:not(:disabled) svg { transform:translateY(-1px); }
 :is(button,a,[role="button"]):is(.active,.nav-active,[aria-current="page"]) svg { color:var(--sec); }
 .dev-fallback-link {
   display:flex; align-items:center; gap:12px; margin:24px 0 0; padding:14px 15px;
@@ -251,7 +244,7 @@ html[data-motion=off] #fx-a, html[data-motion=off] #fx-b { animation:none!import
   background:rgba(var(--sec-rgb),.08); text-align:left; text-decoration:none;
   transition:transform .2s ease,border-color .2s ease,background-color .2s ease,box-shadow .2s ease;
 }
-.dev-fallback-link:hover { transform:translateY(-2px); border-color:var(--sec); background:rgba(var(--sec-rgb),.14); box-shadow:var(--hero-shadow-popover); }
+.dev-fallback-link:hover { border-color:var(--sec); background:rgba(var(--sec-rgb),.14); box-shadow:var(--hero-shadow-popover); }
 .dev-fallback-link > svg:first-child { width:21px; height:21px; flex:0 0 21px; color:var(--sec); }
 .dev-fallback-link > svg:last-child { width:16px; height:16px; margin-left:auto; }
 .dev-fallback-link span { display:grid; gap:2px; }
@@ -259,14 +252,11 @@ html[data-motion=off] #fx-a, html[data-motion=off] #fx-b { animation:none!import
 .dev-fallback-link small { color:var(--ink-500); font-size:11px; }
 html.dark .dev-fallback-link { color:var(--ink-100,#e3e7ef); }
 
-/* Clearer editorial levels and a gentle arrival cue when moving between sections. */
-.view-section:not(.hidden) { animation:heroViewArrive .28s cubic-bezier(.2,.8,.2,1) both; }
+/* Clearer editorial levels. The view entrance itself lives in premium.css. */
 #global-quiz-title { letter-spacing:-.035em; line-height:1.02; }
 #home-view .glass-panel { border-top:2px solid rgba(var(--sec-rgb),.62); }
 #home-view .glass-panel > p { max-width:42rem; }
 #home-view .grid > button { transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease,background-color .2s ease; }
-#home-view .grid > button:hover { transform:translateY(-3px); }
-@keyframes heroViewArrive { from { opacity:.65; transform:translateY(7px); } to { opacity:1; transform:none; } }
 @media(prefers-reduced-motion:reduce) {
   .view-section:not(.hidden) { animation:none; }
   :is(button,a,[role="button"]):hover:not(:disabled) svg { transform:none; }
@@ -498,7 +488,7 @@ html.is-mobile .mobile-more-list button { white-space:normal; overflow-wrap:anyw
 .marker-pin.fam-hit { animation:fam-hit 140ms cubic-bezier(.25,.46,.45,.94); }
 @keyframes fam-hit { 50% { transform:scale(1.18); } }
 .marker-pin.fam-reveal { position:relative; z-index:1000; transform:scale(1.3); }
-.marker-pin.fam-reveal::before { content:''; position:absolute; inset:-8px; border:2px solid var(--sec); border-radius:50%; box-shadow:0 0 0 4px rgba(var(--sec-rgb),.16); animation:fam-reveal 1.2s cubic-bezier(.25,.46,.45,.94) infinite; }
+.marker-pin.fam-reveal::before { content:''; position:absolute; inset:-8px; border:2px solid var(--sec); border-radius:50%; box-shadow:0 0 0 4px rgba(var(--sec-rgb),.16); animation:fam-reveal 1.2s cubic-bezier(.25,.46,.45,.94) 3; }
 @keyframes fam-reveal { 0%,100% { opacity:.45; transform:scale(.9); } 50% { opacity:1; transform:scale(1.08); } }
 @media(prefers-reduced-motion:reduce) { .marker-pin.fam-hit { animation:none; } .marker-pin.fam-reveal::before { animation:none; transform:none; } }
 

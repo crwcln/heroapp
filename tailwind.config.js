@@ -11,13 +11,13 @@ module.exports = Object.assign({ content: ['./index.html', './js/**/*.js'] }, {
                     animation: {
                         'spin-slow': 'spin 3s linear infinite',
                         'bounce-short': 'bounce 0.5s ease-in-out 2',
-                        'slide-up': 'slideUp 0.4s ease-out forwards',
+                        'slide-up': 'slideUp 0.2s cubic-bezier(.2,0,0,1) both',
                         'toast-in': 'toastIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards',
                         'toast-out': 'toastOut 0.3s ease-in forwards',
                         'bounce-subtle': 'bounceSubtle 2s infinite'
                     },
                     keyframes: {
-                        slideUp: { '0%': { opacity: '0', transform: 'translateY(15px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } },
+                        slideUp: { '0%': { opacity: '0', transform: 'translateY(6px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } },
                         toastIn: { '0%': { opacity: '0', transform: 'translateY(100%) scale(0.9)' }, '100%': { opacity: '1', transform: 'translateY(0) scale(1)' } },
                         toastOut: { '0%': { opacity: '1', transform: 'translateY(0) scale(1)' }, '100%': { opacity: '0', transform: 'translateY(20px) scale(0.95)' } },
                         bounceSubtle: { '0%, 100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-5px)' } }
