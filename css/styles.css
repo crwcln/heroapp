@@ -355,7 +355,7 @@ body, html { margin: 0; padding: 0; height: 100%; overflow: hidden; background-c
         .pop { animation: numPop .38s ease; }
         .marker-pin.unsolved { animation: pinIn .55s cubic-bezier(.34,1.56,.64,1) backwards; }
         .marker-pin.solved { animation: solvedPulse .8s ease-out; }
-        #site-cover { transition: opacity .4s ease; } #site-cover.fade { opacity: 0; pointer-events: none; }
+        #site-cover { transition: opacity .24s ease; } #site-cover.fade { opacity: 0; pointer-events: none; }
         @media (prefers-reduced-motion: reduce) {
             body::before, body::after, #global-quiz-title, #home-view .grid > button > svg, #home-view .glass-panel > div:first-child::after, button.bg-indigo-600::after { animation: none !important; }
             #top-nav, #mobile-tabbar, #home-view .glass-panel > *, #home-view .grid > *, #leaderboard-list > div, #changelog-list > div, #inbox-list > div, .marker-pin { animation-duration: .01ms !important; animation-delay: 0s !important; }
@@ -546,32 +546,27 @@ html[data-theme=graphite]{--i50:246 247 248;--i100:232 234 238;--i200:208 213 22
         .cs-menu { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 60; max-height: 240px; overflow-y: auto; padding: 6px; border-radius: 14px; background: var(--bg-base); border: 1px solid var(--line); box-shadow: 0 20px 40px -12px rgba(8,16,30,.4); opacity: 0; transform: translateY(-6px) scale(.98); pointer-events: none; transition: opacity .18s, transform .22s cubic-bezier(.2,.9,.25,1.1); }
         .cs-wrap.open .cs-menu { opacity: 1; transform: none; pointer-events: auto; } .cs-wrap.open > svg { transform: translateY(-50%) rotate(180deg); } .fb-select-wrap > svg { transition: transform .25s; }
         .cs-opt { padding: 9px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .15s; } .cs-opt:hover { background: rgba(var(--brand-rgb),.12); } .cs-opt.on { background: rgba(var(--brand-rgb),.2); color: var(--brand-700); font-weight: 800; }
-        /* ===== Loading screen v2 ===== */
-        .ld { position: relative; text-align: center; z-index: 2; }
-        .ld-glow { position: absolute; inset: 0; background: radial-gradient(circle at 50% 42%, var(--bg-a), transparent 55%); animation: ldGlow 4s ease-in-out infinite alternate; }
-        @keyframes ldGlow { from { opacity: .6; transform: scale(.94); } to { opacity: 1; transform: scale(1.06); } }
-        .ld-ripple { position: absolute; left: 50%; top: 66px; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; border: 1.5px solid var(--brand-500); opacity: 0; animation: ldRipple 3.2s ease-out infinite; }
-        .ld-ripple:nth-child(2) { animation-delay: 1.05s; } .ld-ripple:nth-child(3) { animation-delay: 2.1s; }
-        @keyframes ldRipple { 0% { transform: scale(.6); opacity: .5; } 100% { transform: scale(3.4); opacity: 0; } }
-        .ld-mark { position: relative; width: 132px; height: 132px; margin: 0 auto; display: flex; align-items: center; justify-content: center; color: var(--brand-600); }
-        html.dark .ld-mark { color: var(--brand-300); }
-        .ld-ring { position: absolute; inset: 0; transform: rotate(-90deg); } .ld-ring circle { fill: none; stroke-width: 3; stroke-linecap: round; }
-        .ld-ring .trk { stroke: rgba(122,113,101,.2); } .ld-ring .prg { stroke: url(#ldGrad); stroke-dasharray: 339.3; stroke-dashoffset: 339.3; animation: ldFill 3.2s cubic-bezier(.4,0,.2,1) forwards; filter: drop-shadow(0 0 6px var(--brand-500)); }
-        @keyframes ldFill { to { stroke-dashoffset: 0; } }
-        .ld-logo { width: 72px; height: 72px; overflow: visible; }
-        .ld-logo .p1, .ld-logo .p2 { transform-box: fill-box; transform-origin: 50% 100%; animation: ldRise .65s cubic-bezier(.2,.9,.3,1.15) both; }
-        .ld-logo .p1 { animation-delay: .25s; } .ld-logo .p2 { animation-delay: .4s; }
-        .ld-logo .bar { transform-box: fill-box; transform-origin: 50% 50%; animation: ldGrow .5s cubic-bezier(.2,.9,.3,1.1) .85s both; }
-        .ld-logo .sun { transform-box: fill-box; transform-origin: 50% 100%; animation: ldSun .9s cubic-bezier(.2,.9,.3,1.1) 1.2s both; }
-        .ld-logo .rays { animation: ldFade .5s ease 1.9s both, ldTwinkle 2s ease-in-out 2.5s infinite; }
-        @keyframes ldRise { from { transform: scaleY(0); } to { transform: scaleY(1); } } @keyframes ldGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-        @keyframes ldSun { from { transform: translateY(8px) scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
-        @keyframes ldFade { from { opacity: 0; } to { opacity: 1; } } @keyframes ldTwinkle { 50% { opacity: .35; } }
-        .ld-name { font-family: 'EB Garamond', Georgia, serif; font-weight: 600; font-size: 30px; letter-spacing: .34em; padding-left: .34em; margin-top: 22px; background: linear-gradient(90deg, var(--brand-600), var(--sec)); -webkit-background-clip: text; background-clip: text; color: transparent; animation: ldName 1s cubic-bezier(.2,.8,.2,1) .9s both; }
-        html.dark .ld-name { background: linear-gradient(90deg, var(--brand-300), var(--sec)); -webkit-background-clip: text; background-clip: text; }
-        @keyframes ldName { from { opacity: 0; letter-spacing: .8em; } to { opacity: 1; letter-spacing: .34em; } }
-        .ld-tag { margin-top: 8px; font-size: 11px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-500); animation: fadeUp .8s ease 1.4s backwards; }
-        .ld-fact { margin-top: 26px; animation: fadeUp .8s ease 2s backwards; }
+        /* ===== Loading screen ===== */
+        /* One causal moment: the globe draws around the badge once, then only the progress bar moves,
+           and it follows real milestones from js/core/boot-cover.js. */
+        .ld { display: flex; flex-direction: column; align-items: center; width: min(100% - 48px, 340px); text-align: center; }
+        .ld-mark { position: relative; display: grid; place-items: center; width: 112px; height: 112px; }
+        .ld-globe { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+        .ld-globe circle, .ld-globe ellipse { fill: none; stroke-width: 1.25; stroke-dasharray: 1; stroke-dashoffset: 1; animation: ldDraw .62s cubic-bezier(.2,0,0,1) forwards; }
+        .ld-globe .ld-edge { stroke: var(--sec); stroke-width: 1.5; }
+        .ld-globe .ld-line { stroke: var(--ink-500); opacity: .45; }
+        .ld-globe .ld-line:nth-of-type(2) { animation-delay: .12s; } .ld-globe .ld-line:nth-of-type(3) { animation-delay: .2s; } .ld-globe .ld-line:nth-of-type(4) { animation-delay: .28s; }
+        @keyframes ldDraw { to { stroke-dashoffset: 0; } }
+        .ld-logo { position: relative; width: 52px; height: 52px; overflow: visible; }
+        .ld-name { margin-top: 20px; color: var(--ink-900); font-family: var(--hero-font-display, 'EB Garamond', Georgia, serif); font-size: 32px; font-weight: 600; line-height: 1.1; letter-spacing: -.01em; }
+        .ld-status { min-height: 20px; margin: 8px 0 0; color: var(--ink-500); font-family: var(--hero-font-ui, inherit); font-size: 13px; font-weight: 500; }
+        .ld-bar { width: 160px; height: 2px; margin-top: 16px; overflow: hidden; border-radius: 2px; background: var(--line); }
+        .ld-bar i { display: block; width: 100%; height: 100%; background: var(--sec); transform: scaleX(.06); transform-origin: left center; transition: transform .24s cubic-bezier(.2,0,0,1); }
+        .ld-fact { max-width: 34ch; min-height: 0; margin-top: 28px; color: var(--ink-500); font-family: var(--hero-font-display, Georgia, serif); font-size: 14px; font-style: italic; font-weight: 400; line-height: 1.55; text-wrap: balance; }
+        .ld-fact:empty { display: none; }
+        @media (prefers-reduced-motion: reduce) { .ld-globe circle, .ld-globe ellipse { animation: none; stroke-dashoffset: 0; } .ld-bar i { transition: none; } }
+        html[data-motion=off] .ld-globe circle, html[data-motion=off] .ld-globe ellipse { animation: none; stroke-dashoffset: 0; }
+        html[data-motion=off] .ld-bar i { transition: none; }
 
         /* Custom Scrollbar */
         ::-webkit-scrollbar { width: 6px; }
