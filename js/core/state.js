@@ -13,10 +13,16 @@ function updateScoreDisplay() {
 }
 
 let heroViewChangeId = 0;
+// Features react to screen changes by registering here instead of re-wrapping switchView.
+// `before` hooks run before the new screen is shown (cleanup); `after` hooks run once it is shown.
+const heroViewHooks = { before: [], after: [] };
+function onViewChange(fn, options = {}) { heroViewHooks[options.before ? 'before' : 'after'].push(fn); }
+function runViewHooks(list, viewId) { list.forEach(fn => { try { fn(viewId); } catch (err) { console.error('View hook failed:', err); } }); }
 window.heroSkeletonRows = (count = 3) => `<div class="hero-skeleton-stack" role="status" aria-label="Loading content"><span class="hero-skeleton-sr">Loading content</span>${Array.from({ length: Math.max(1, Math.min(6, count)) }, () => '<div class="hero-skeleton-row" aria-hidden="true"><i></i><span><b></b><b></b></span><strong></strong></div>').join('')}</div>`;
 function switchView(viewId) {
     const target = document.getElementById(viewId);
     if (!target) return;
+    runViewHooks(heroViewHooks.before, viewId);
     const views = [...document.querySelectorAll('.view-section')];
     const particles = document.getElementById('particles-bg');
     if (particles) particles.style.display = viewId === 'quiz-view' ? 'none' : 'block';
@@ -58,4 +64,6 @@ function switchView(viewId) {
 
     if (viewId !== 'quiz-view' && timerInterval) clearInterval(timerInterval);
     if (viewId === 'quiz-view' && map) setTimeout(() => map.invalidateSize(), reducedMotion ? 0 : 260);
+    runViewHooks(heroViewHooks.after, viewId);
+    document.dispatchEvent(new CustomEvent('hero:viewchange', { detail: { id: viewId } }));
 }

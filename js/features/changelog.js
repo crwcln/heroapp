@@ -233,10 +233,12 @@ function renderChangelogAdmin() {
         info.append(t, s);
         const btns = document.createElement('div');
         btns.className = 'flex shrink-0';
-        btns.innerHTML = `<button class="text-indigo-500 p-2 rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                    <button class="text-rose-500 p-2 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-900/30 transition-colors"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`;
+        btns.innerHTML = `<button type="button" aria-label="Edit" class="text-indigo-500 p-2 rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                    <button type="button" aria-label="Delete" class="text-rose-500 p-2 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-900/30 transition-colors"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`;
         btns.children[0].onclick = () => clEdit(e.id);
         btns.children[1].onclick = () => clDelete(e.id);
+        btns.children[0].setAttribute('aria-label', `Edit ${e.version || 'update'}`);
+        btns.children[1].setAttribute('aria-label', `Delete ${e.version || 'update'}`);
         row.append(info, btns);
         list.appendChild(row);
     });

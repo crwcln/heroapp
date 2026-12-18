@@ -6,7 +6,7 @@ const htmlPaths = [
   new URL('../fallback.html', import.meta.url),
   new URL('../system.html', import.meta.url),
 ];
-const assetPattern = /((?:src|href)=["'])(\/?(?:js|css)\/[^"'?#]+)(?:\?[^"']*)?(["'])/g;
+const assetPattern = /((?:src|href)=["'])(\/?(?:js|css|vendor)\/[^"'?#]+)(?:\?[^"']*)?(["'])/g;
 const hashedAssets = new Map();
 
 const pages = new Map();

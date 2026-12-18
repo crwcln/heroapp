@@ -239,18 +239,23 @@
         document.execCommand(command, false, value);
         hcSaveSelection(); hcEditorInput({ target: hcActiveEditor });
     }
-    function hcFormat(row, button) {
+    async function hcFormat(row, button) {
         if (!hcRestoreSelection(row)) return;
         if (button.dataset.cmd) { document.execCommand(button.dataset.cmd, false); hcSaveSelection(); hcEditorInput({ target: hcActiveEditor }); return; }
-        const rawUrl = prompt('Paste a link URL (https://...)'); if (!rawUrl) return;
-        const href = hcCleanUrl(rawUrl); if (!href) { showToast('Use a valid http or https link.', 'error'); return; }
-        const selected = window.getSelection()?.toString();
-        if (selected) document.execCommand('createLink', false, href);
-        else {
-            const label = prompt('Text to show for this link:') || href;
-            document.execCommand('insertHTML', false, `<a href="${hcEsc(href)}">${hcEsc(label)}</a>`);
-        }
-        hcSaveSelection(); hcEditorInput({ target: hcActiveEditor });
+        hcSaveSelection();
+        const editor = hcActiveEditor, range = hcSelection ? hcSelection.cloneRange() : null;
+        const selected = range && !range.collapsed ? range.toString() : '';
+        const answer = await customPrompt({ title: 'Add a link', confirmText: 'Add link', fields: [
+            { name: 'url', label: 'Link URL', placeholder: 'https://…', type: 'url' },
+            ...(selected ? [] : [{ name: 'text', label: 'Text to show', placeholder: 'Leave blank to show the URL' }])
+        ] });
+        if (!answer || !answer.url) return;
+        const href = hcCleanUrl(answer.url); if (!href) { showToast('Use a valid http or https link.', 'error'); return; }
+        const link = document.createElement('a'); link.href = href;
+        if (selected) link.appendChild(range.extractContents()); else link.textContent = answer.text || href;
+        hcActiveEditor = editor;
+        insertNodeAtRange(editor, range, link);
+        hcSaveSelection(); hcEditorInput({ target: editor });
     }
     function hcSyncEditor(rebuildPreviewId = '') {
         const list = document.getElementById('hc-editor-list'); if (!list) return;

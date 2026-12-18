@@ -681,16 +681,14 @@
         return rcBaseEndQuizEarly ? rcBaseEndQuizEarly() : undefined;
     };
 
-    const rcBaseSwitchView = window.switchView;
-    window.switchView = function (id) {
+    onViewChange(id => {
         if (rcDrill.active && id !== 'quiz-view') {
             rcDrill.active = false;
             rcDrill.pending = false;
             rcCleanupDrill();
             if (typeof timerInterval !== 'undefined' && timerInterval) clearInterval(timerInterval);
         }
-        return rcBaseSwitchView(id);
-    };
+    }, { before: true });
 
     rcLoadSettings();
     rcState.notes = rcReadJson(RC_KEY_NOTES, {});

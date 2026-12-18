@@ -21,7 +21,6 @@ async function resetVisitCounter() {
                 .catch(err => { console.error('Visit count failed:', err.code || err.message); sessionStorage.removeItem('mq_counted'); });
         }
         // hide the counter over the quiz map
-        const _origSwitchView = switchView;
         const mobileMoreDialog = document.getElementById('mobile-more-sheet');
         const mobileMoreButton = document.getElementById('mobile-more-button');
         const mobileMoreViews = new Set([...document.querySelectorAll('#mobile-more-sheet [data-mobile-view]')].map(button => button.dataset.mobileView));
@@ -73,15 +72,14 @@ async function resetVisitCounter() {
             const currentId = currentMobileViewId();
             if (currentId) moveMobileTabIndicator(currentId);
         });
-        switchView = function (id) {
-            _origSwitchView(id);
+        onViewChange(id => {
             document.getElementById('visit-counter').classList.toggle('hidden', id === 'quiz-view');
             document.body.classList.toggle('in-quiz', id === 'quiz-view');
             if (id === 'feedback-view') fbPrevView = fbCurView;
             fbCurView = id;
-            document.querySelectorAll('#nav-actions button[onclick^="switchView"]').forEach(b => b.classList.toggle('nav-active', b.getAttribute('onclick').includes("'" + id + "'")));
+            document.querySelectorAll('#nav-actions button[data-on-click^="switchView:"]').forEach(b => b.classList.toggle('nav-active', b.dataset.onClick === 'switchView:' + id));
             moveMobileTabIndicator(id);
-        };
+        });
         moveMobileTabIndicator(currentMobileViewId());
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => moveMobileTabIndicator(currentMobileViewId()));
         if ('ResizeObserver' in window) {

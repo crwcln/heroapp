@@ -120,7 +120,7 @@
         const scoreRef = dailyCollection().doc(day).collection('guestScores').doc(uid);
         const progressRef = currentProgressRef();
         const hintsUsed = Object.values(quizStats).reduce((total, stat) => total + stat.hintsUsed.length, 0);
-        const score = finalScore, time = secondsElapsed, name = getSubmittedName();
+        const score = finalScore, time = Math.max(1, secondsElapsed), name = getSubmittedName();
         const button = document.getElementById('submit-score-btn'); button.disabled = true; button.textContent = 'Saving…';
         db.runTransaction(async (transaction) => {
             const [scoreDoc, progressDoc] = await Promise.all([transaction.get(scoreRef), transaction.get(progressRef)]);

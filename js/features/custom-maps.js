@@ -42,11 +42,12 @@ function renderUserCustomList(animateCounts = false) {
     }
     const listEl = document.getElementById('user-custom-list');
     listEl.innerHTML = '';
+    const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     customLocations.forEach((loc, idx) => {
         const item = document.createElement('div');
         item.className = 'flex justify-between items-center bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-700';
-        item.innerHTML = `<div><div class="font-bold text-sm text-slate-800 dark:text-white">${loc.name}</div><div class="text-[10px] font-bold uppercase text-slate-500 mt-1">${loc.category}${Number.isFinite(Number(loc.year)) ? ` · ${Number(loc.year) < 0 ? `${Math.abs(Number(loc.year))} BCE` : `${loc.year} CE`}` : ''}</div></div>
-                    <button onclick="removeUserLoc(${idx})" class="text-rose-500 p-2 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-900/30 transition-colors"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`;
+        item.innerHTML = `<div><div class="font-bold text-sm text-slate-800 dark:text-white">${esc(loc.name)}</div><div class="text-[10px] font-bold uppercase text-slate-500 mt-1">${esc(loc.category)}${Number.isFinite(Number(loc.year)) ? ` · ${Number(loc.year) < 0 ? `${Math.abs(Number(loc.year))} BCE` : `${loc.year} CE`}` : ''}</div></div>
+                    <button type="button" aria-label="Remove ${esc(loc.name)}" data-idx="${idx}" data-on-click="removeUserLoc" class="text-rose-500 p-2 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-900/30 transition-colors"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`;
         listEl.appendChild(item);
     });
     lucide.createIcons();

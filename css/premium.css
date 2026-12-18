@@ -107,7 +107,7 @@ body::before, body::after, html::before { display: none !important; }
 html[data-bg=aurora] #fx-a { background-image: radial-gradient(40vmax 30vmax at 20% 30%, var(--bg-a), transparent), radial-gradient(35vmax 28vmax at 80% 60%, var(--bg-b), transparent); background-size: auto; }
 html[data-bg=grid] #fx-a { background-image: radial-gradient(rgba(122,113,101,.3) 1px, transparent 1.5px); background-size: 26px 26px; }
 html[data-bg=plain] #fx-a, html[data-bg=plain] #fx-b, html.in-frame #fx-a, html.in-frame #fx-b { display: none; }
-.glass-panel, #top-nav { -webkit-backdrop-filter: blur(10px) !important; backdrop-filter: blur(10px) !important; }
+.glass-panel { -webkit-backdrop-filter: blur(10px) !important; backdrop-filter: blur(10px) !important; }
 #home-view .grid > button > svg, #home-view .glass-panel > div:first-child::after, #sherpa-fab, #sherpa-fab::before, #global-quiz-title { animation: none !important; }
 #home-view { justify-content: flex-start !important; padding-top: clamp(24px, 5vh, 56px); padding-bottom: max(32px, env(safe-area-inset-bottom)); }
 #home-view .glass-panel > div:first-child::after { display: none !important; }
@@ -703,8 +703,6 @@ html.dark .daily-challenge-kicker { color:var(--brand-300); }
 #mode-pick { gap:9px; }
 .st-chip { min-height:40px; padding:9px 14px; border-radius:999px; transition:background .18s,border-color .18s,color .18s,transform .18s,box-shadow .18s; }
 .st-chip:hover { transform:translateY(-1px); box-shadow:0 6px 16px -12px rgba(var(--brand-rgb),.65); }
-button.cm-btn, .daily-challenge-actions button { min-height:42px; border-radius:var(--hero-radius-control); transition:transform .18s,filter .18s,box-shadow .18s; }
-button.cm-btn:hover:not(:disabled), .daily-challenge-actions button:hover:not(:disabled) { transform:translateY(-1px); filter:brightness(1.04); }
 .glass-panel { border-radius:var(--hero-radius-card); box-shadow:var(--hero-shadow-card); }
 
 /* 9–10: Navigation states and view transitions. */
@@ -903,15 +901,11 @@ html.dark { color-scheme: dark; }
 }
 .cs-opt { min-height:40px; display:flex; align-items:center; padding:9px 11px; border-radius:10px; color:var(--ink-800); font-size:13px; font-weight:550; }
 .cs-opt:hover, .cs-opt:focus-visible { color:var(--ink-800); background:rgba(var(--brand-rgb),.08); outline:none; }
-.cs-opt.on { color:var(--brand-700); background:rgba(var(--sec-rgb),.13); box-shadow:inset 2px 0 0 var(--sec); font-weight:700; }
+.cs-opt.on { color:var(--brand-700); background:rgba(var(--sec-rgb),.13); font-weight:700; }
 .cs-opt.on::after { content:'✓'; margin-left:auto; padding-left:14px; color:var(--brand-700); font-size:13px; font-weight:800; }
 html.dark .cs-opt { color:var(--ink-100); }
 html.dark .cs-opt:hover, html.dark .cs-opt:focus-visible { color:var(--ink-100); background:rgba(255,255,255,.07); }
 html.dark .cs-opt.on { color:#f2d981; background:rgba(var(--sec-rgb),.14); }
 html.dark .cs-opt.on::after { color:#f2d981; }
 .cs-opt[aria-disabled="true"] { cursor:not-allowed; opacity:.45; }
-button.cm-btn { min-height:42px; border-radius:14px; font-weight:700; }
-button.cm-btn.go { background:var(--brand-600); background-image:none; box-shadow:0 5px 14px rgba(var(--brand-rgb),.2); }
-button.cm-btn.go:hover:not(:disabled) { background:var(--brand-700); background-image:none; }
-button.cm-btn.ghost { border-width:1px; border-radius:14px; }
 @media(prefers-reduced-motion:reduce) { .fb-select-wrap.cs-wrap > .cs-btn,.fb-select-wrap.cs-wrap > svg { transition:none; } }

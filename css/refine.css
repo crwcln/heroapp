@@ -3,7 +3,6 @@
    (--sec, --brand-*, --line, --field, --bg-base, --ink-*, --hero-font-*). */
 
 /* 1. Ambient decoration: no particles, no drifting glow ------------------ */
-#particles-bg { display: none !important; }
 #fx-a, #fx-b { animation: none !important; translate: 0 0 !important; }
 html[data-bg=mesh] #fx-b, html[data-bg=contour] #fx-b { opacity: .3; }
 
@@ -13,7 +12,6 @@ html[data-bg=mesh] #fx-b, html[data-bg=contour] #fx-b { opacity: .3; }
 #home-view > .glass-panel { border-top-width: 1px; border-top-color: var(--line); }
 :where(.st-card, .st-chip, .cm-card, .glass-panel, .home-card, .hc-card, .daily-challenge-card,
        #leaderboard-list > div, #daily-leaderboard-list > div):hover { transform: none !important; }
-.st-chip.on, .st-card.on, .cs-opt.on { box-shadow: none !important; }
 .daily-challenge-card { border-left-width: 1px; border-color: var(--line); }
 html.dark .daily-challenge-card { border-color: var(--line); }
 
@@ -33,7 +31,6 @@ html.dark .daily-challenge-card { border-color: var(--line); }
 
 .hc-card-kicker { font-family: var(--hero-font-ui); font-size: 12px; font-weight: 600; }
 .brand-word { text-transform: uppercase; }
-#global-quiz-title { text-shadow: none !important; }
 
 /* Nav: active item is a quiet tile, not a glowing capsule */
 #nav-actions .nav-primary-links :is(button, a).nav-active {
@@ -101,9 +98,17 @@ html[data-motion=off] :is(.home-card, .home-card-go, .home-tools button, .home-l
 /* 6. Top nav: centre the year switch without letting it overlap the icons.
    A 1fr/auto/1fr grid keeps it centred when there is room and pushes it
    aside, instead of underneath, when the window is narrower. */
-#top-nav { display: grid !important; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: center; column-gap: 16px; }
+#top-nav { display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: center; column-gap: 16px; }
 #top-nav > :first-child { justify-self: start; min-width: 0; }
-#top-nav > #year-toggle { position: relative !important; left: auto !important; transform: none !important; justify-self: center; }
+#top-nav > #year-toggle { justify-self: center; }
 #top-nav > #nav-actions { justify-self: end; min-width: 0; }
 @media (max-width: 1279px) { #top-nav > #nav-actions { gap: 8px; } }
 @media (max-width: 1023px) { #top-nav .brand-word { display: none; } }
+
+/* 7. Text fields inside the in-app dialog (customPrompt) */
+#confirm-modal .cm-fields { display: grid; gap: 12px; margin-top: 16px; }
+#confirm-modal .cm-field { display: grid; gap: 4px; text-align: left; }
+#confirm-modal .cm-field label { font: 500 0.8125rem/1.4 var(--hero-font-ui); color: var(--ink-500); }
+#confirm-modal .cm-field input { min-height: 40px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink-900); font: 400 0.875rem/1.4 var(--hero-font-ui); }
+#confirm-modal .cm-field input:focus-visible { outline: 2px solid rgba(var(--sec-rgb), .7); outline-offset: 1px; }
+#confirm-modal .cm-icon[hidden] { display: none; }

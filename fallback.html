@@ -8,10 +8,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=EB+Garamond:ital,wght@0,400..800;1,400..800&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@600;700;800&family=Spectral:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-  <script src="https://www.gstatic.com/firebasejs/11.6.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/11.6.1/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore-compat.js"></script>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=a783710282418482">
+  <script src="vendor/firebase/firebase-app-compat.js?v=40b074fb6453102a"></script>
+  <script src="vendor/firebase/firebase-auth-compat.js?v=cb7b329f6df4c670"></script>
+  <script src="vendor/firebase/firebase-firestore-compat.js?v=ea7abdd4efcd4652"></script>
   <script src="js/02-firebase-config.js?v=bbbd2562149e86ed"></script>
   <script src="js/00-site-config.js?v=2ff7e109bd52db56"></script>
   <script>
@@ -41,11 +41,11 @@
     } catch (error) {}
   </script>
   <link rel="stylesheet" href="css/tokens.css?v=78a480d715d5456b">
-  <link rel="stylesheet" href="css/styles.css?v=9686592b9f56a2f3">
-  <link rel="stylesheet" href="css/premium.css?v=d2fc6678604fc489">
-  <link rel="stylesheet" href="css/night.css?v=180fda0ee1596dc4">
-  <link rel="stylesheet" href="css/tailwind.css?v=02b0f5e2469ea234">
-  <link rel="stylesheet" href="css/design-system.css?v=362992604d90eddf">
+  <link rel="stylesheet" href="css/styles.css?v=2650e9bf962722b2">
+  <link rel="stylesheet" href="css/premium.css?v=5bcbbcbf9928acf0">
+  <link rel="stylesheet" href="css/night.css?v=4685c6e4fba69b5f">
+  <link rel="stylesheet" href="css/tailwind.css?v=5dfdadd03095da9f">
+  <link rel="stylesheet" href="css/design-system.css?v=81103d0b7c7d11ce">
   <style>
     :root { color-scheme: light; }
     html.dark { color-scheme: dark; }
@@ -97,8 +97,8 @@
     <div class="flex items-center gap-2 sm:gap-4">
       <span class="hidden sm:inline text-xs text-slate-500 dark:text-slate-400">Map practice</span>
       <a href="/" class="cm-btn ghost no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] active:translate-y-px motion-reduce:transform-none disabled:opacity-50">Back to Hero</a>
-      <button type="button" onclick="toggleFallbackMapStyle()" title="Switch map style" aria-label="Switch map style" class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition text-slate-600 dark:text-slate-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] active:translate-y-px motion-reduce:transform-none disabled:opacity-50"><i data-lucide="layers" class="w-5 h-5"></i></button>
-      <button id="fallback-theme-btn" type="button" onclick="toggleFallbackTheme()" aria-label="Switch to dark appearance" class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition text-slate-600 dark:text-slate-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] active:translate-y-px motion-reduce:transform-none disabled:opacity-50">
+      <button type="button" data-on-click="toggleFallbackMapStyle" title="Switch map style" aria-label="Switch map style" class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition text-slate-600 dark:text-slate-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] active:translate-y-px motion-reduce:transform-none disabled:opacity-50"><i data-lucide="layers" class="w-5 h-5"></i></button>
+      <button id="fallback-theme-btn" type="button" data-on-click="toggleFallbackTheme" aria-label="Switch to dark appearance" class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition text-slate-600 dark:text-slate-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] active:translate-y-px motion-reduce:transform-none disabled:opacity-50">
         <i data-lucide="moon" id="fallback-icon-moon" class="w-5 h-5 hidden"></i>
         <i data-lucide="sun" id="fallback-icon-sun" class="w-5 h-5 hidden"></i>
       </button>
@@ -109,8 +109,8 @@
     <section class="map-wrap glass-panel" aria-label="Interactive location map"><div id="map" class="map"></div><div class="map-help">Tap a pin to find the place · hover to preview its border</div></section>
     <footer class="fb-footer glass-panel"><span id="source-note">Locations and borders from Hero.</span><a href="/" class="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] active:translate-y-px motion-reduce:transform-none disabled:opacity-50">Back to the main site</a></footer>
   </main>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script src="https://unpkg.com/lucide@0.468.0"></script>
+  <script src="vendor/leaflet/leaflet.js?v=db49d009c841f5ca"></script>
+  <script src="vendor/lucide/lucide.min.js?v=3411692820cb8d47"></script>
   <script>
     function toggleFallbackTheme() {
       const html = document.documentElement;
@@ -130,6 +130,7 @@
       if (window.lucide) lucide.createIcons();
     })();
   </script>
+  <script src="js/ui/actions.js?v=4214e53915e37e4e"></script>
   <script src="js/core/map-shared.js?v=a95381e09b324772"></script>
   <script src="js/pages/fallback.js?v=af301235ea1c7d91"></script>
 </body>

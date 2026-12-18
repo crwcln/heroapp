@@ -7,6 +7,21 @@
       function isGuest() { return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous'; }
       function signedIn() { return isAdmin() || isGuest(); }
       function validCounter(value) { return value is number && value >= 0 && value <= 10000000; }
+      // A round scores at most 1000 per location plus a time bonus of 10000 - 10 per second
+      // (see endQuizEarly in js/core/quiz.js). Hints only subtract. These checks reject scores
+      // no real round could produce: more points than the tour has locations, or points earned
+      // faster than one location per second.
+      function tourSize(appId, board) {
+        return get(/databases/$(database)/documents/artifacts/$(appId)/public/data/globalSettings/$(board == 'guestLeaderboardOneYear' ? 'defaultQuiz' : 'twoYearQuiz')).data.locations.size();
+      }
+      function plausibleFor(n, data) {
+        let bonus = data.time < 1000 ? 10000 - data.time * 10 : 0;
+        return data.score is number && data.time is number
+          && data.score >= 0 && data.time >= 1
+          && data.score <= n * 1000 + bonus
+          && data.score <= data.time * 1000 + bonus;
+      }
+      function plausibleScore(appId, board, data) { return plausibleFor(tourSize(appId, board), data); }
       function validPlayerName(data) { return !('name' in data) || (data.name is string && data.name.size() >= 1 && data.name.size() <= 24); }
 
       match /artifacts/{appId}/public/data {
@@ -36,8 +51,8 @@
             && request.resource.data.keys().hasOnly(['userId', 'name', 'score', 'time', 'timestamp', 'tour', 'perfect'])
             && request.resource.data.userId == request.auth.uid
             && validPlayerName(request.resource.data)
-            && request.resource.data.score is number && request.resource.data.score >= 0 && request.resource.data.score <= 1000000
-            && request.resource.data.time is number && request.resource.data.time >= 0
+            && plausibleScore(appId, board, request.resource.data)
+            && request.resource.data.timestamp == request.time
             && (!('tour' in request.resource.data) || request.resource.data.tour in ['1 Year', '2 Year'])
             && (!('perfect' in request.resource.data) || request.resource.data.perfect is bool);
           allow update: if signedIn() && board in ['guestLeaderboardOneYear', 'guestLeaderboardTwoYear']
@@ -46,8 +61,8 @@
             && request.resource.data.userId == resource.data.userId
             && request.resource.data.userId == request.auth.uid
             && validPlayerName(request.resource.data)
-            && request.resource.data.score is number && request.resource.data.score >= 0 && request.resource.data.score <= 1000000
-            && request.resource.data.time is number && request.resource.data.time >= 0
+            && plausibleScore(appId, board, request.resource.data)
+            && request.resource.data.timestamp == request.time
             && (!('tour' in request.resource.data) || request.resource.data.tour in ['1 Year', '2 Year'])
             && (!('perfect' in request.resource.data) || request.resource.data.perfect is bool)
             && (request.resource.data.score > resource.data.score
@@ -71,8 +86,9 @@
             && request.resource.data.keys().hasAll(['userId', 'score', 'time', 'day', 'hints', 'locations', 'solved', 'timestamp'])
             && request.resource.data.userId == request.auth.uid
             && validPlayerName(request.resource.data)
-            && request.resource.data.score is number && request.resource.data.score >= 0 && request.resource.data.score <= 1000000
-            && request.resource.data.time is number && request.resource.data.time >= 0
+            && request.resource.data.locations is number
+            && plausibleFor(request.resource.data.locations, request.resource.data)
+            && request.resource.data.timestamp == request.time
             && request.resource.data.day == day
             && request.resource.data.hints is number && request.resource.data.hints >= 0 && request.resource.data.hints <= 20
             && request.resource.data.locations is number && request.resource.data.locations >= 5 && request.resource.data.locations <= 10
@@ -85,8 +101,9 @@
             && request.resource.data.keys().hasOnly(['userId', 'name', 'score', 'time', 'day', 'hints', 'locations', 'solved', 'timestamp'])
             && request.resource.data.keys().hasAll(['userId', 'score', 'time', 'day', 'hints', 'locations', 'solved', 'timestamp'])
             && validPlayerName(request.resource.data)
-            && request.resource.data.score is number && request.resource.data.score >= 0 && request.resource.data.score <= 1000000
-            && request.resource.data.time is number && request.resource.data.time >= 0
+            && request.resource.data.locations is number
+            && plausibleFor(request.resource.data.locations, request.resource.data)
+            && request.resource.data.timestamp == request.time
             && request.resource.data.hints is number && request.resource.data.hints >= 0 && request.resource.data.hints <= 20
             && request.resource.data.locations is number && request.resource.data.locations >= 5 && request.resource.data.locations <= 10
             && request.resource.data.solved == request.resource.data.locations

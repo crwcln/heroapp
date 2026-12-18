@@ -1,6 +1,6 @@
 /* Firebase Web Push worker. Keep this public Firebase app config in sync with js/02-firebase-config.js. */
-importScripts('https://www.gstatic.com/firebasejs/11.6.1/firebase-app-compat.js');
-importScripts('https://www.gstatic.com/firebasejs/11.6.1/firebase-messaging-compat.js');
+importScripts('/vendor/firebase/firebase-app-compat.js');
+importScripts('/vendor/firebase/firebase-messaging-compat.js');
 
 firebase.initializeApp({
   apiKey: 'AIzaSyDipGTQS0jPqKBJnFgEZ4tBA3QGC2Xotx8',

@@ -15,8 +15,8 @@ function secretUnlock() {
 function secretGear() {   // permanent doors, once found
     if (!localStorage.getItem('hero_gilded')) return;
     const grid = document.querySelector('#settings-view .st-card[data-theme]'); 
-    if (grid && !document.querySelector('.st-card[data-theme="gilded"]')) grid.parentElement.insertAdjacentHTML('beforeend', '<button class="st-card" data-theme="gilded" onclick="setPref(\'theme\',\'gilded\')" style="--a:#c9a227;--b:#ffe08a"><i></i><span>Gilded</span></button>');
-    const mp = document.getElementById('mode-pick'); if (mp && !document.getElementById('legends-chip')) mp.insertAdjacentHTML('beforeend', '<button id="legends-chip" class="st-chip" onclick="startLegends()">Lost Legends</button>');
+    if (grid && !document.querySelector('.st-card[data-theme="gilded"]')) grid.parentElement.insertAdjacentHTML('beforeend', '<button class="st-card" data-theme="gilded" data-pref="theme" data-value="gilded" data-on-click="setPref" style="--a:#c9a227;--b:#ffe08a"><i></i><span>Gilded</span></button>');
+    const mp = document.getElementById('mode-pick'); if (mp && !document.getElementById('legends-chip')) mp.insertAdjacentHTML('beforeend', '<button id="legends-chip" class="st-chip" data-on-click="startLegends">Lost Legends</button>');
     if (typeof applyPrefs === 'function') applyPrefs();
 }
 function secretReveal() {

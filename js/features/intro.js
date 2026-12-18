@@ -190,7 +190,7 @@ function introPlay(options = {}) {
 (function introAuto() {
     if (document.documentElement.classList.contains('launch-locked')) return;
     const row = [...document.querySelectorAll('#settings-view .st-row')].find(r => r.textContent.includes('Replay the tutorial'));
-    if (row) row.insertAdjacentHTML('afterend', '<div class="st-row" style="margin-top:10px"><div class="font-bold text-sm">Replay the intro film</div><button class="cm-btn ghost" onclick="introPlay()">Replay</button></div>');
+    if (row) row.insertAdjacentHTML('afterend', '<div class="st-row" style="margin-top:10px"><div class="font-bold text-sm">Replay the intro film</div><button class="cm-btn ghost" data-on-click="introPlay">Replay</button></div>');
     if (document.documentElement.classList.contains('intro-first')) return introPlay({ welcome: true });   // first visit: straight in, no loader
     if (localStorage.getItem(introKey()) || matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('in-frame')) return;
     const c = document.getElementById('site-cover'), go = () => setTimeout(() => { if (document.getElementById('dev-screen').classList.contains('hidden')) introPlay({ welcome: true }); }, 500);

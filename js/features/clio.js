@@ -57,8 +57,8 @@ const shFmt = t => {
 };
 function shUI(k, full) {
     return `<div class="sh-head"><div class="sh-av"><i data-lucide="landmark"></i></div><div class="sh-title"><h3>Clio</h3><small>Your guide to places and the past</small></div><div class="sh-sp"></div>
-                <button class="sh-ib" title="New chat" onclick="shClear()"><i data-lucide="rotate-ccw"></i></button>
-                ${full ? '' : '<button class="sh-ib" title="Open full page" onclick="switchView(\'ai-view\')"><i data-lucide="maximize-2"></i></button><button class="sh-ib" title="Close" onclick="sherpaToggle()"><i data-lucide="x"></i></button>'}</div>
+                <button class="sh-ib" title="New chat" data-on-click="shClear"><i data-lucide="rotate-ccw"></i></button>
+                ${full ? '' : '<button class="sh-ib" title="Open full page" data-view="ai-view" data-on-click="switchView"><i data-lucide="maximize-2"></i></button><button class="sh-ib" title="Close" data-on-click="sherpaToggle"><i data-lucide="x"></i></button>'}</div>
                 <div class="sh-msgs" id="shm-${k}"></div>
                 <div class="sh-preview" id="shprev-${k}" aria-live="polite"></div>
                 <div class="sh-in"><input id="shfile-${k}" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden><button class="sh-ib sh-attach" type="button" id="shattach-${k}" aria-label="Attach images to send to Clio's AI" title="Images are sent to Clio's AI provider for analysis"><i data-lucide="paperclip"></i></button><textarea id="shi-${k}" rows="1" maxlength="1000" aria-label="Message Clio" placeholder="Ask about a place, person, or idea…"></textarea><button class="sh-send" id="shs-${k}" aria-label="Send"><i data-lucide="arrow-up"></i></button></div>`;
@@ -289,6 +289,5 @@ async function sherpaSend(text) {
         sh.busy = false; shRender();
     }
 }
-const _sv2 = switchView;
-switchView = function (id) { _sv2(id); document.body.dataset.view = id; if (id === 'ai-view') document.body.classList.remove('sh-open'); setTimeout(shRender, 0); };
+onViewChange(id => { document.body.dataset.view = id; if (id === 'ai-view') document.body.classList.remove('sh-open'); setTimeout(shRender, 0); });
 shRender();

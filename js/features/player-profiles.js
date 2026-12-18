@@ -289,13 +289,9 @@
         profileCollection().doc(hash).get().then(snap => { if (snap.exists) return renderProfile(hash); }).catch(() => {});
     };
 
-    if (typeof switchView === 'function') {
-        const baseSwitchView = switchView;
-        switchView = function (viewId) {
-            if (viewId === 'profile-view' && typeof syncProfileForm === 'function') syncProfileForm();
-            return baseSwitchView.apply(this, arguments);
-        };
-    }
+    onViewChange(viewId => {
+        if (viewId === 'profile-view' && typeof syncProfileForm === 'function') syncProfileForm();
+    }, { before: true });
 
     document.addEventListener('DOMContentLoaded', () => {
         const submitName = $('submit-player-name');

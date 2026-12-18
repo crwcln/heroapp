@@ -79,5 +79,5 @@ if (CS_ENABLED) {
     }));
     document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.cs-wrap.open').forEach(w => { w.classList.remove('open'); w.querySelector('.cs-btn')?.setAttribute('aria-expanded', 'false'); w.querySelector('.cs-btn')?.focus(); }); });
 }
-const _sv3 = switchView; switchView = function (id) { _sv3(id); if (id === 'review-view') renderReview(); csSyncAll(); missBadge(); if (id === 'editor-view') { const pw = document.getElementById('admin-password'); if (pw && !pw._enterBound) { pw._enterBound = true; pw.addEventListener('keydown', e => { if (e.key === 'Enter') unlockAdmin(); }); } } };
+onViewChange(id => { if (id === 'review-view') renderReview(); csSyncAll(); missBadge(); if (id === 'editor-view') { const pw = document.getElementById('admin-password'); if (pw && !pw._enterBound) { pw._enterBound = true; pw.addEventListener('keydown', e => { if (e.key === 'Enter') unlockAdmin(); }); } } });
 const _ym = setYearMode; setYearMode = function (k) { _ym(k); missBadge(); };

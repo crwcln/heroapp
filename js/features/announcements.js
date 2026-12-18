@@ -58,7 +58,7 @@ function renderAnnAdmin() {
     lucide.createIcons();
 }
 function setAnnouncementEditMode(id) {
-    const submit = document.querySelector('[onclick="postAnnouncement()"]');
+    const submit = document.querySelector('[data-on-click="postAnnouncement"]');
     if (!submit) return;
     let cancel = document.getElementById('ann-cancel-edit');
     if (!cancel) {

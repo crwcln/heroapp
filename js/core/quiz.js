@@ -1,5 +1,7 @@
 // ================= QUIZ LOGIC =================
+let activeQuizMode = 'default';
 function startQuiz(mode) {
+    activeQuizMode = mode === 'default' ? 'default' : 'custom';
     activeQuizData = mode === 'default' ? globalLocations : customLocations;
     if (activeQuizData.length === 0) return showToast("No locations to play!", "error");
 
@@ -248,11 +250,13 @@ function getSubmittedName() {
 
 function submitScore() {
     if(!db || !userId) return showToast("Offline mode.", "error");
+    // Only the shared tour counts: custom quizzes have their own locations, so their scores aren't comparable.
+    if (activeQuizMode !== 'default') return showToast("Custom quiz scores aren't posted to the leaderboard.", "info");
     const name = getSubmittedName();
     const perfect = activeQuizData.length > 0 && solvedCount === activeQuizData.length && Object.values(quizStats).every(q => q.solved && q.mistakes === 0 && q.hintsUsed.length === 0);
     const scoreRef = db.collection('artifacts').doc(appId).collection('public').doc('data').collection(QUIZZES[yearMode].lb).doc(userId);
     const payload = {
-        userId, name, score: finalScore, time: secondsElapsed, tour: QUIZZES[yearMode].label, perfect,
+        userId, name, score: finalScore, time: Math.max(1, secondsElapsed), tour: QUIZZES[yearMode].label, perfect,
         timestamp: firebase.firestore.FieldValue.serverTimestamp()
     };
     scoreRef.get().then(snapshot => {

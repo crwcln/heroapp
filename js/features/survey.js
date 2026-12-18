@@ -877,15 +877,9 @@
         const panel = document.getElementById('admin-panel');
         if (panel && panel.dataset.active === 'survey') startSurveyAdmin();
 
-        const baseSwitchView = window.switchView;
-        if (typeof baseSwitchView === 'function' && !baseSwitchView.__classSurveyWrapped) {
-            const wrapped = function () {
-                const result = baseSwitchView.apply(this, arguments);
-                window.setTimeout(updateSurveyVisibility, 80);
-                return result;
-            };
-            wrapped.__classSurveyWrapped = true;
-            window.switchView = wrapped;
+        if (!state.viewHookBound) {
+            state.viewHookBound = true;
+            onViewChange(() => window.setTimeout(updateSurveyVisibility, 80));
         }
 
         const ready = () => {

@@ -326,19 +326,15 @@ if (famBaseFindClick) {
         return famBaseFindClick(marker, loc);
     };
 }
-const famBaseSwitchView = typeof switchView === 'function' ? switchView : null;
-if (famBaseSwitchView) {
-    switchView = function (id) {
-        if (famDrill.active && id !== 'quiz-view') {
-            famDrill.active = false;
-            famDrill.pending = false;
-            famRemoveBanner();
-            famShowTargetOnce(false);
-            if (typeof timerInterval !== 'undefined') clearInterval(timerInterval);
-        }
-        return famBaseSwitchView(id);
-    };
-}
+onViewChange(id => {
+    if (famDrill.active && id !== 'quiz-view') {
+        famDrill.active = false;
+        famDrill.pending = false;
+        famRemoveBanner();
+        famShowTargetOnce(false);
+        if (typeof timerInterval !== 'undefined') clearInterval(timerInterval);
+    }
+}, { before: true });
 window.startFamiliarize = function (tour = 'default') {
     const savedMode = localStorage.getItem('hero_fam_mode');
     famState.tour = FAM_MODES[tour] ? 'default' : (tour || 'default');
