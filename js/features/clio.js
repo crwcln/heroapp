@@ -85,7 +85,7 @@ function shRender() {
     ['p', 'v'].forEach(k => {
         const box = document.getElementById('shm-' + k); box.innerHTML = '';
         if (!sh.msgs.length) {
-            box.innerHTML = `<div class="sh-hero"><div class="sh-av"><i data-lucide="landmark"></i></div><div class="sh-eyebrow">HISTORY, MADE MEMORABLE</div><h2>Where would you like to begin?</h2><p>Ask Clio about a place, an empire, or the connections that shaped the past.</p><div class="sh-chips">${SH_CHIPS.map(c => `<button class="sh-chip" data-prompt="${esc(c.text)}"><i data-lucide="${c.icon}"></i><span>${esc(c.text)}</span><i class="sh-chip-arrow" data-lucide="arrow-up-right"></i></button>`).join('')}</div></div>`;
+            box.innerHTML = `<div class="sh-hero"><div class="sh-av"><i data-lucide="landmark"></i></div><div class="sh-eyebrow">History, made memorable</div><h2>Where would you like to begin?</h2><p>Ask Clio about a place, an empire, or the connections that shaped the past.</p><div class="sh-chips">${SH_CHIPS.map(c => `<button class="sh-chip" data-prompt="${esc(c.text)}"><i data-lucide="${c.icon}"></i><span>${esc(c.text)}</span><i class="sh-chip-arrow" data-lucide="arrow-up-right"></i></button>`).join('')}</div></div>`;
             box.querySelectorAll('.sh-chip').forEach(b => { b.onclick = () => sherpaSend(b.dataset.prompt); });
             lucide.createIcons();
         }

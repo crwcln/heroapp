@@ -2,7 +2,7 @@
 lucide.createIcons();
 
 function showToast(message, type = 'info') {
-    const cfg = { info: ['info', '#38bdf8', 'rgba(56,189,248,.16)'], success: ['check-circle', '#34d399', 'rgba(52,211,153,.16)'], error: ['alert-circle', '#fb7185', 'rgba(251,113,133,.16)'] }[type] || ['info', '#38bdf8', 'rgba(56,189,248,.16)'];
+    const cfg = { info: ['info', 'var(--hero-info)'], success: ['check-circle', 'var(--hero-success)'], error: ['alert-circle', 'var(--hero-danger)'] }[type] || ['info', 'var(--hero-info)'];
     const dur = type === 'error' ? 5000 : 3500;
     const container = document.getElementById('toast-container');
     while (container.children.length >= 4) container.firstElementChild.remove();
@@ -10,7 +10,7 @@ function showToast(message, type = 'info') {
     const el = document.createElement('div');
     el.className = 'toast';
     el.setAttribute('role', type === 'error' ? 'alert' : 'status');
-    el.style.setProperty('--tc', cfg[1]); el.style.setProperty('--tb', cfg[2]); el.style.setProperty('--td', dur + 'ms');
+    el.style.setProperty('--tc', cfg[1]); el.style.setProperty('--td', dur + 'ms');
     el.innerHTML = `<svg class="toast-trace" aria-hidden="true"><rect class="toast-track"></rect><rect class="toast-line"></rect></svg>
                 <div class="toast-body"><span class="toast-icon"><i data-lucide="${cfg[0]}"></i></span><span class="toast-msg"></span></div>`;
     el.querySelector('.toast-msg').textContent = message;
@@ -18,7 +18,7 @@ function showToast(message, type = 'info') {
     lucide.createIcons();
 
     // size the tracing line to the toast's outline (perimeter of a rounded rect)
-    const w = el.offsetWidth, h = el.offsetHeight, r = 14, inset = 1.25;
+    const w = el.offsetWidth, h = el.offsetHeight, r = 8, inset = 0.5;
     const rw = w - inset * 2, rh = h - inset * 2;
     const perim = 2 * (rw + rh) - (8 - 2 * Math.PI) * r;
     const svg = el.querySelector('.toast-trace');
@@ -46,7 +46,9 @@ const norm = (str) => {
 };
 
 // Theme Toggle
-function applyThemeAppearance(isDark) {
+// Hero is dark only; callers that still pass a preference are ignored.
+function applyThemeAppearance() {
+    const isDark = true;
     const html = document.documentElement;
     const moon = document.getElementById('theme-icon-moon');
     const sun = document.getElementById('theme-icon-sun');
@@ -54,37 +56,11 @@ function applyThemeAppearance(isDark) {
     html.style.colorScheme = isDark ? 'dark' : 'light';
     if (moon) moon.classList.toggle('hidden', isDark);
     if (sun) sun.classList.toggle('hidden', !isDark);
-    document.getElementById('theme-btn')?.setAttribute('aria-label', `Switch to ${isDark ? 'light' : 'dark'} appearance`);
-    localStorage.setItem('theme', isDark ? 'dark' : 'light');
+    localStorage.setItem('theme', 'dark');
     if (typeof syncFaviconToTheme === 'function') syncFaviconToTheme();
 }
 function setThemeAppearance(isDark) { applyThemeAppearance(isDark); }
-function toggleDarkMode() {
-    const html = document.documentElement;
-    const isDark = !html.classList.contains('dark');
-    const apply = () => {
-        html.classList.add('theme-switching');
-        applyThemeAppearance(isDark);
-    };
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!reduced && document.startViewTransition) {
-        const rect = document.getElementById('theme-btn')?.getBoundingClientRect();
-        const x = rect ? rect.left + rect.width / 2 : innerWidth - 24;
-        const y = rect ? rect.top + rect.height / 2 : 24;
-        html.style.setProperty('--theme-x', `${x}px`);
-        html.style.setProperty('--theme-y', `${y}px`);
-        html.style.setProperty('--theme-radius', `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px`);
-        const transition = document.startViewTransition(apply);
-        const cleanup = () => {
-            html.classList.remove('theme-switching');
-            html.style.removeProperty('--theme-x'); html.style.removeProperty('--theme-y'); html.style.removeProperty('--theme-radius');
-        };
-        transition.finished.then(cleanup, cleanup);
-    } else {
-        apply();
-        requestAnimationFrame(() => requestAnimationFrame(() => html.classList.remove('theme-switching')));
-    }
-}
+function toggleDarkMode() { applyThemeAppearance(); }
 
 // Open in about:blank cloaking function
 function openInAboutBlank() {
@@ -114,13 +90,4 @@ function openInAboutBlank() {
     }
 }
 
-if (localStorage.getItem('theme') !== 'light') {
-    document.documentElement.classList.add('dark');
-    document.documentElement.style.colorScheme = 'dark';
-    document.getElementById('theme-icon-sun').classList.remove('hidden');
-    document.getElementById('theme-btn')?.setAttribute('aria-label', 'Switch to light appearance');
-} else {
-    document.documentElement.style.colorScheme = 'light';
-    document.getElementById('theme-icon-moon').classList.remove('hidden');
-    document.getElementById('theme-btn')?.setAttribute('aria-label', 'Switch to dark appearance');
-}
+applyThemeAppearance();

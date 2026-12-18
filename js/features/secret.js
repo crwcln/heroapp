@@ -10,7 +10,7 @@ const norm1 = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
 const isManoj = s => /^who is manoj\??$/.test(norm1(s));
 function secretUnlock() {
     localStorage.setItem('hero_gilded', '1'); secretGear();
-    prefs.theme = 'gilded'; applyPrefs(); if (consent === 'all') setCookie('cairn_prefs', JSON.stringify(prefs));
+    applyPrefs();
 }
 function secretGear() {   // permanent doors, once found
     if (!localStorage.getItem('hero_gilded')) return;
