@@ -547,26 +547,32 @@ html[data-theme=graphite]{--i50:246 247 248;--i100:232 234 238;--i200:208 213 22
         .cs-wrap.open .cs-menu { opacity: 1; transform: none; pointer-events: auto; } .cs-wrap.open > svg { transform: translateY(-50%) rotate(180deg); } .fb-select-wrap > svg { transition: transform .25s; }
         .cs-opt { padding: 9px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .15s; } .cs-opt:hover { background: rgba(var(--brand-rgb),.12); } .cs-opt.on { background: rgba(var(--brand-rgb),.2); color: var(--brand-700); font-weight: 800; }
         /* ===== Loading screen ===== */
-        /* One causal moment: the globe draws around the badge once, then only the progress bar moves,
-           and it follows real milestones from js/core/boot-cover.js. */
-        .ld { display: flex; flex-direction: column; align-items: center; width: min(100% - 48px, 340px); text-align: center; }
-        .ld-mark { position: relative; display: grid; place-items: center; width: 112px; height: 112px; }
-        .ld-globe { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-        .ld-globe circle, .ld-globe ellipse { fill: none; stroke-width: 1.25; stroke-dasharray: 1; stroke-dashoffset: 1; animation: ldDraw .62s cubic-bezier(.2,0,0,1) forwards; }
-        .ld-globe .ld-edge { stroke: var(--sec); stroke-width: 1.5; }
-        .ld-globe .ld-line { stroke: var(--ink-500); opacity: .45; }
-        .ld-globe .ld-line:nth-of-type(2) { animation-delay: .12s; } .ld-globe .ld-line:nth-of-type(3) { animation-delay: .2s; } .ld-globe .ld-line:nth-of-type(4) { animation-delay: .28s; }
-        @keyframes ldDraw { to { stroke-dashoffset: 0; } }
-        .ld-logo { position: relative; width: 52px; height: 52px; overflow: visible; }
-        .ld-name { margin-top: 20px; color: var(--ink-900); font-family: var(--hero-font-display, 'EB Garamond', Georgia, serif); font-size: 32px; font-weight: 600; line-height: 1.1; letter-spacing: -.01em; }
+        /* The coastline of the Mediterranean draws itself, then a dotted route sails
+           Rome → Carthage → Athens → Alexandria. Each leg is one real loading step,
+           driven by js/core/boot-cover.js, so the voyage is the progress bar. */
+        .ld { display: flex; flex-direction: column; align-items: center; width: min(100% - 32px, 560px); text-align: center; }
+        .ld-chart { width: 100%; height: auto; overflow: visible; }
+        .ld-sea { fill: rgba(var(--brand-rgb), .1); stroke: var(--ink-500); stroke-width: .9; stroke-linejoin: round; stroke-opacity: .55; stroke-dasharray: 1; stroke-dashoffset: 1; fill-opacity: 0; animation: ldCoast .9s cubic-bezier(.2,0,0,1) forwards, ldSea .4s ease .6s forwards; }
+        html.dark .ld-sea { fill: rgba(var(--brand-rgb), .5); }
+        .ld-isles { fill: var(--bg-base); stroke: var(--ink-500); stroke-width: .8; stroke-linejoin: round; stroke-opacity: .5; opacity: 0; animation: ldSea .4s ease .5s forwards; }
+        @keyframes ldCoast { to { stroke-dashoffset: 0; } }
+        @keyframes ldSea { to { fill-opacity: 1; opacity: 1; } }
+        .ld-ahead { fill: none; stroke: var(--ink-500); stroke-width: 1.2; stroke-linecap: round; stroke-dasharray: 0 5; stroke-opacity: .28; }
+        .ld-leg { fill: none; stroke: var(--sec); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 0 5; }
+        .ld-reveal { fill: none; stroke: #fff; stroke-width: 8; stroke-dasharray: 1; stroke-dashoffset: 1; }
+        .ld-stop circle { fill: var(--bg-base); stroke: var(--ink-500); stroke-width: 1.2; transition: fill .2s ease, stroke .2s ease, transform .22s cubic-bezier(.2,0,0,1.4); }
+        .ld-stop text { fill: var(--ink-500); font-family: var(--hero-font-ui, sans-serif); font-size: 10px; font-weight: 600; opacity: .7; transition: fill .2s ease, opacity .2s ease; }
+        .ld-stop.on circle { fill: var(--sec); stroke: var(--sec); transform: scale(1.25); }
+        .ld-stop.on text { fill: var(--ink-900); opacity: 1; }
+        .ld-ship { fill: var(--sec); stroke: var(--bg-base); stroke-width: 1.6; opacity: 0; transition: opacity .2s ease; }
+        .ld-ship.on { opacity: 1; }
+        .ld-name { margin-top: 12px; color: var(--ink-900); font-family: var(--hero-font-display, 'EB Garamond', Georgia, serif); font-size: 32px; font-weight: 600; line-height: 1.1; letter-spacing: -.01em; }
         .ld-status { min-height: 20px; margin: 8px 0 0; color: var(--ink-500); font-family: var(--hero-font-ui, inherit); font-size: 13px; font-weight: 500; }
-        .ld-bar { width: 160px; height: 2px; margin-top: 16px; overflow: hidden; border-radius: 2px; background: var(--line); }
-        .ld-bar i { display: block; width: 100%; height: 100%; background: var(--sec); transform: scaleX(.06); transform-origin: left center; transition: transform .24s cubic-bezier(.2,0,0,1); }
-        .ld-fact { max-width: 34ch; min-height: 0; margin-top: 28px; color: var(--ink-500); font-family: var(--hero-font-display, Georgia, serif); font-size: 14px; font-style: italic; font-weight: 400; line-height: 1.55; text-wrap: balance; }
+        .ld-fact { max-width: 34ch; min-height: 0; margin-top: 24px; color: var(--ink-500); font-family: var(--hero-font-display, Georgia, serif); font-size: 14px; font-style: italic; font-weight: 400; line-height: 1.55; text-wrap: balance; }
         .ld-fact:empty { display: none; }
-        @media (prefers-reduced-motion: reduce) { .ld-globe circle, .ld-globe ellipse { animation: none; stroke-dashoffset: 0; } .ld-bar i { transition: none; } }
-        html[data-motion=off] .ld-globe circle, html[data-motion=off] .ld-globe ellipse { animation: none; stroke-dashoffset: 0; }
-        html[data-motion=off] .ld-bar i { transition: none; }
+        @media (prefers-reduced-motion: reduce) { .ld-sea, .ld-isles { animation: none; stroke-dashoffset: 0; fill-opacity: 1; opacity: 1; } .ld-stop circle, .ld-stop text, .ld-ship { transition: none; } }
+        html[data-motion=off] .ld-sea, html[data-motion=off] .ld-isles { animation: none; stroke-dashoffset: 0; fill-opacity: 1; opacity: 1; }
+        html[data-motion=off] .ld-stop circle, html[data-motion=off] .ld-stop text, html[data-motion=off] .ld-ship { transition: none; }
 
         /* Custom Scrollbar */
         ::-webkit-scrollbar { width: 6px; }
