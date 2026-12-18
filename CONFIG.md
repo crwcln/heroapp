@@ -11,10 +11,10 @@ Use this guide to find the right place for a setting. Public site settings live 
 | Firebase browser app/project | [`js/02-firebase-config.js`](js/02-firebase-config.js) |
 | Colors, fonts, or visual theme | [`css/night.css`](css/night.css), [`tailwind.config.js`](tailwind.config.js), and [`css/styles.css`](css/styles.css) |
 | Navigation labels and page layout | [`index.html`](index.html) |
-| Historical quotes | [`js/00-quotes.js`](js/00-quotes.js) |
-| Intro scenes and loading facts | [`js/13-intro.js`](js/13-intro.js) and [`js/08-settings-cookies.js`](js/08-settings-cookies.js) |
-| Hidden Lost Legends places | [`js/14-secret.js`](js/14-secret.js) |
-| Flappy Bird tuning defaults | [`js/16-flappy-bird.js`](js/16-flappy-bird.js) |
+| Historical quotes | [`js/data/quotes.js`](js/data/quotes.js) |
+| Intro scenes and loading facts | [`js/features/intro.js`](js/features/intro.js) and [`js/features/settings.js`](js/features/settings.js) |
+| Hidden Lost Legends places | [`js/features/secret.js`](js/features/secret.js) |
+| Flappy Bird tuning defaults | [`js/features/flappy-bird.js`](js/features/flappy-bird.js) |
 | Firebase database access | [`firestore.rules`](firestore.rules) |
 
 ## When duplicating the site
@@ -76,7 +76,15 @@ Legacy leaderboards included player names, so those old collections are now stew
 ## Project layout
 
 - `index.html` contains page markup and loads the scripts in order.
-- `js/NN-feature.js` contains browser features; `00` files are configuration and shared setup.
+- `js/00-site-config.js` and `js/02-firebase-config.js` are configuration. They stay at these paths because the middleware, edge functions, VS Code extension and release scripts read them there.
+- Browser code is grouped by role, one feature per file:
+  - `js/core/`: startup, Firebase, state and sync, the quiz engine, launch gate, auth, analytics collection and shared map code.
+  - `js/features/`: student-facing features (Clio, intro, game modes, daily challenge, survey, profiles and so on).
+  - `js/admin/`: steward and dev tools (quiz editor, dev mode, redeploy, inbox, analytics dashboard).
+  - `js/ui/`: shared interface pieces (confirm dialog, animations, dropdowns, appearance switch).
+  - `js/data/`: static content such as quotes.
+  - `js/pages/`: entry scripts for `fallback.html` and `system.html`.
+- These are classic scripts that share one global scope, so load order matters. The `<script>` order in `index.html` is the source of truth. A file can call functions from earlier files at load time, and from any file inside event handlers. New files must be added to `index.html` in the right place.
 - `css/` contains stylesheets; rebuild generated Tailwind output with `npm run build:css` after changing Tailwind inputs.
 - `edge-functions/api/` contains server-side EdgeOne endpoints. Secrets are read from `context.env` here.
 - `firestore.rules` defines database permissions and must be published to the active Firebase project.

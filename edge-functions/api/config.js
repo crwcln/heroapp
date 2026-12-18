@@ -1,6 +1,6 @@
 // edge-functions/api/config.js  ->  GET /api/config
 // Non-secret tuning values you can change as EdgeOne env vars without touching code. (Env vars can't be read by the browser
-// directly, which is why this tiny endpoint hands them over.) Everything here is optional: defaults live in js/16-flappy-bird.js.
+// directly, which is why this tiny endpoint hands them over.) Everything here is optional: defaults live in js/features/flappy-bird.js.
 //   FLAPPY_TRIGGER   exact phrase typed to Clio that opens the minigame   (default JEEMIN?!)
 //   FLAPPY_BIRD_URL  image for the bird, any public URL                   (default media/bird.png in this repo)
 //   FLAPPY_GRAVITY   fall speed, about 0.35 to 0.6                        (default 0.45)

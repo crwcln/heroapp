@@ -30,10 +30,10 @@ The video must reproduce the site's UI from its actual code. **Before writing an
 | Component styling | `css/styles.css` | `.glass-panel`, `.st-card`, `.st-chip`, `.sw` toggle, `.toast` (tracing-border timer), `.sh-msg` chat bubbles, `.rv-row` weak-spot rows, `.marker-pin`, `#mode-pick`, `#admin-tabs`, `.an-kpi`, `.an-bar`, `.ib-*` inbox badges, `.qotd` quote block |
 | Page markup and labels | `index.html` | Home hero, nav ("Hall of Heroes", "Private Charts", "Send a Word", "Stewards", "Customs"), year toggle, mode buttons, summary view with the score tooltip |
 | Logo | `index.html` (`class="p1"` ... `class="rays"` SVG) | The H monogram: two stems, crossbar, four serifs, arch. Wordmark **HERO**, Spectral 700, letter-spacing 0.3em |
-| Loader and intro film | `css/styles.css` (`.ld-*`), `css/intro.css`, `js/13-intro.js` | Ring + ripples, the white-fade-then-night-sky reveal, `LAND` polygons, scene captions |
-| Map highlights | `js/12-map-highlight.js`, `css/premium.css` (`path.hl-*`) | Colors by type: water `#38bdf8`/`#0284c7`, land `#34d399`, continent `#a78bfa`, region `#f59e0b`, empire `#a855f7`, route `#fb923c`, river dashed animated |
-| Quote of the day | `js/00-quotes.js` | Use a real quote, e.g. Herodotus: "Egypt is the gift of the Nile." |
-| Admin panel | `index.html` (`#admin-panel`), `js/09-analytics-admin-tabs.js` | Tab bar (Quiz, Changelog, Feedback, Analytics, Site), KPI cards, live sessions table |
+| Loader and intro film | `css/styles.css` (`.ld-*`), `css/intro.css`, `js/features/intro.js` | Ring + ripples, the white-fade-then-night-sky reveal, `LAND` polygons, scene captions |
+| Map highlights | `js/core/map-highlight.js`, `css/premium.css` (`path.hl-*`) | Colors by type: water `#38bdf8`/`#0284c7`, land `#34d399`, continent `#a78bfa`, region `#f59e0b`, empire `#a855f7`, route `#fb923c`, river dashed animated |
+| Quote of the day | `js/data/quotes.js` | Use a real quote, e.g. Herodotus: "Egypt is the gift of the Nile." |
+| Admin panel | `index.html` (`#admin-panel`), `js/admin/tabs.js`, `js/admin/analytics-dashboard.js` | Tab bar (Quiz, Changelog, Feedback, Analytics, Site), KPI cards, live sessions table |
 
 ### `src/theme.ts` (starting tokens; verify against the files above)
 ```ts
