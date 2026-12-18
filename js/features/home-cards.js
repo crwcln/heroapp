@@ -134,9 +134,11 @@
         if (!panel || !nav || document.getElementById('hc-admin')) return;
         const button = document.createElement('button');
         button.type = 'button'; button.dataset.t = 'home'; button.setAttribute('aria-label', 'Edit home page cards');
-        button.innerHTML = '<i data-lucide="panels-top-left"></i><span>Home Cards</span><b id="atb-home" class="hidden"></b>';
+        button.innerHTML = '<i data-lucide="panels-top-left"></i><span>Home</span><b id="atb-home" class="hidden"></b>';
         button.addEventListener('click', () => { window.setAdminTab('home'); hcOpenEditor(); });
-        nav.appendChild(button);
+        button.setAttribute('role', 'tab');
+        const after = nav.querySelector('[data-t="fallback"]');
+        if (after) after.after(button); else nav.appendChild(button);
 
         const section = document.createElement('section');
         section.id = 'hc-admin'; section.dataset.atab = 'home';

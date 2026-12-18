@@ -263,6 +263,27 @@
         }).catch(() => false);
     };
 
+    // Lodestone™ review schedules travel with the profile, so they follow the student between devices.
+    window.heroProfileLodestone = async function () {
+        const hash = currentProfileHash();
+        if (!hash || !db || !userId) return null;
+        try {
+            const data = await fetchProfileData(hash);
+            return data.lodestone && typeof data.lodestone === 'object' ? data.lodestone : {};
+        } catch (_) { return null; }
+    };
+    window.heroSaveProfileLodestone = function (decks) {
+        const hash = currentProfileHash();
+        if (!hash || !db || !userId) return Promise.resolve(false);
+        return profileCollection().doc(hash).update({
+            lodestone: decks,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }).then(() => {
+            if (profileDataCache && profileDataCache._hash === hash) profileDataCache.lodestone = decks;
+            return true;
+        }).catch(() => false);
+    };
+
     window.appendProfileEntry = function (entry) {
         const hash = localStorage.getItem(HASH_KEY);
         if (!hash || !db || !userId) return Promise.resolve(false);

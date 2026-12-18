@@ -50,7 +50,7 @@ function initMap() {
 
         const popupWrap = document.createElement('div');
         popupWrap.className = 'w-56 font-sans flex flex-col gap-2 relative';
-        popupWrap.innerHTML = `<div class="font-extrabold text-sm border-b border-slate-200 dark:border-slate-700 pb-1 mb-1">Identify Location</div>`;
+        popupWrap.innerHTML = `<div class="quiz-popup-title">Name this place</div>`;
 
         const searchWrap = document.createElement('div');
         searchWrap.className = 'relative';
@@ -60,7 +60,7 @@ function initMap() {
         input.setAttribute('aria-label', 'Place name');
         input.autocomplete = 'off'; input.spellcheck = false;
         input.setAttribute('autocapitalize', 'words'); input.setAttribute('autocorrect', 'off'); input.setAttribute('enterkeyhint', 'done');
-        input.className = 'w-full p-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm bg-white dark:bg-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500';
+        input.className = 'quiz-answer-input';
         
         const dropdownList = document.createElement('div');
         dropdownList.className = 'custom-combo-list hidden';
@@ -81,13 +81,26 @@ function initMap() {
             dropdownList.style.maxHeight = `${Math.max(0, Math.min(preferredMax, room))}px`;
         };
 
+        // Suggestions appear only after two letters, so the list never turns recall into
+        // picking from every name in the tour. Places already solved are left out.
         const populateList = (filterText = '') => {
             dropdownList.innerHTML = '';
             activeDropdownIndex = -1;
-            const matches = activeQuizData.filter(d => norm(d.name).includes(norm(filterText)));
+            const query = norm(filterText).trim();
+            if (query.length < 2) {
+                const tip = document.createElement('div');
+                tip.className = 'combo-note';
+                tip.textContent = 'Type at least 2 letters';
+                dropdownList.appendChild(tip);
+                return;
+            }
+            const matches = activeQuizData.filter(d => !(quizStats[d.id] && quizStats[d.id].solved) && norm(d.name).includes(query));
             
             if (matches.length === 0) {
-                dropdownList.innerHTML = `<div class="p-2 text-xs text-center text-slate-500 italic">No matches</div>`;
+                const none = document.createElement('div');
+                none.className = 'combo-note';
+                none.textContent = 'No matching places';
+                dropdownList.appendChild(none);
             } else {
                 matches.sort((a,b) => a.name.localeCompare(b.name)).forEach((m, index) => {
                     const item = document.createElement('div');
@@ -96,12 +109,14 @@ function initMap() {
                     item.dataset.id = m.id;
                     item.dataset.index = index;
                     
+                    // Choosing a suggestion fills the box; Check (or Enter) submits, so a slip of the finger costs nothing.
                     item.onclick = (e) => {
                         e.stopPropagation();
                         input.value = m.name;
                         input.dataset.selectedId = m.id;
                         dropdownList.classList.add('hidden');
-                        setTimeout(() => btn.click(), 50); // Auto submit on click
+                        btn.disabled = false;
+                        input.focus();
                     };
                     dropdownList.appendChild(item);
                 });
@@ -110,15 +125,20 @@ function initMap() {
 
         const updateHighlight = () => {
             const items = dropdownList.querySelectorAll('.combo-item');
-            items.forEach(el => el.classList.remove('bg-indigo-50', 'dark:bg-slate-700', 'text-indigo-600'));
+            items.forEach(el => el.classList.remove('is-active'));
             if (activeDropdownIndex >= 0 && items[activeDropdownIndex]) {
-                items[activeDropdownIndex].classList.add('bg-indigo-50', 'dark:bg-slate-700', 'text-indigo-600');
+                items[activeDropdownIndex].classList.add('is-active');
                 items[activeDropdownIndex].scrollIntoView({ block: 'nearest' });
             }
         };
 
         input.onfocus = () => { populateList(input.value); dropdownList.classList.remove('hidden'); positionDropdown(); };
-        input.oninput = (e) => { populateList(e.target.value); dropdownList.classList.remove('hidden'); positionDropdown(); input.dataset.selectedId = ''; };
+        input.oninput = (e) => { populateList(e.target.value); dropdownList.classList.remove('hidden'); positionDropdown(); input.dataset.selectedId = ''; btn.disabled = !exactMatch(); };
+        // A fully typed name counts as a choice even without picking it from the list.
+        const exactMatch = () => {
+            const typed = norm(input.value).trim();
+            return typed ? activeQuizData.find(d => !(quizStats[d.id] && quizStats[d.id].solved) && norm(d.name).trim() === typed) : null;
+        };
         
         input.onkeydown = (e) => {
             const items = dropdownList.querySelectorAll('.combo-item');
@@ -134,11 +154,9 @@ function initMap() {
                 e.preventDefault();
                 if (!dropdownList.classList.contains('hidden') && activeDropdownIndex >= 0) {
                     items[activeDropdownIndex].click();
-                } else if (input.dataset.selectedId) {
+                } else if (input.dataset.selectedId || exactMatch()) {
                     btn.click();
                 } else if (items.length === 1) {
-                    items[0].click();
-                } else if (items.length > 0) {
                     items[0].click();
                 }
             }
@@ -150,12 +168,16 @@ function initMap() {
         popupWrap.appendChild(searchWrap);
 
         const btn = document.createElement('button');
-        btn.className = 'w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg p-2 text-sm hidden'; // Hidden because Enter does it
-        btn.innerText = 'Lock';
+        btn.type = 'button';
+        btn.className = 'cm-btn go sm quiz-check';
+        btn.textContent = 'Check';
+        btn.disabled = true;
         popupWrap.appendChild(btn);
 
         const feedback = document.createElement('div');
-        feedback.className = 'text-xs font-bold hidden text-center rounded-lg p-2';
+        feedback.className = 'quiz-feedback hidden';
+        feedback.setAttribute('role', 'status');
+        feedback.setAttribute('aria-live', 'polite');
         popupWrap.appendChild(feedback);
 
         const hintPanel = document.createElement('div');
@@ -195,14 +217,23 @@ function initMap() {
         hintPanel.append(hintMessage, regionHintButton, letterHintButton);
         popupWrap.appendChild(hintPanel);
 
+        const showSolvedLabel = (text, revealed) => {
+            const label = document.createElement('div');
+            label.className = revealed ? 'quiz-solved-label is-revealed' : 'quiz-solved-label';
+            label.textContent = text;
+            marker.bindPopup(label);
+        };
+
         btn.onclick = () => {
-            const selectedId = input.dataset.selectedId;
+            const match = input.dataset.selectedId ? null : exactMatch();
+            const selectedId = input.dataset.selectedId || (match && match.id) || '';
             if (!selectedId) return;
+            const stat = quizStats[loc.id];
 
             if (selectedId === loc.id) {
-                const mks = quizStats[loc.id].mistakes;
+                const mks = stat.mistakes;
                 points += mks === 0 ? 1000 : (mks === 1 ? 500 : 100);
-                solvedCount++; quizStats[loc.id].solved = true;
+                solvedCount++; stat.solved = true;
 
                 marker.setIcon(solvedIcon);
                 updateScoreDisplay();
@@ -210,21 +241,38 @@ function initMap() {
                 
                 marker.closePopup();
                 marker.unbindPopup();
-                marker.bindPopup(`<div class="font-black text-emerald-600 text-base text-center px-2 py-1">${loc.name}</div>`);
+                showSolvedLabel(loc.name, false);
 
                 if (solvedCount === activeQuizData.length) setTimeout(endQuizEarly, 1000);
-            } else {
-                quizStats[loc.id].mistakes++; badInput(input); recordMiss(loc.name);
-                const insult = typeof quizInsult === 'function' ? quizInsult() : '';
-                feedback.innerText = insult ? `Incorrect — ${insult}` : 'Incorrect';
-                feedback.className = 'text-xs font-bold text-rose-700 bg-rose-100 text-center block rounded p-1 animate-bounce-short';
-                input.value = ''; input.dataset.selectedId = '';
-                setTimeout(() => feedback.classList.add('hidden'), 1500);
+                return;
             }
+            stat.mistakes++; badInput(input); recordMiss(loc.name);
+            const guessed = activeQuizData.find(d => d.id === selectedId);
+            const insult = typeof quizInsult === 'function' ? quizInsult() : '';
+            if (stat.mistakes >= 2) {
+                // Second miss: show the answer so the round teaches instead of becoming a guessing game.
+                stat.solved = true; stat.revealed = true; solvedCount++;
+                marker.setIcon(L.divIcon({ className: 'custom-div-icon', html: "<div class='marker-pin solved revealed'></div>", iconSize: [26, 26], iconAnchor: [13, 13] }));
+                document.getElementById('q-solved').innerText = solvedCount;
+                feedback.textContent = `This is ${loc.name}. It's marked for review.${insult ? ' ' + insult : ''}`;
+                feedback.className = 'quiz-feedback is-reveal';
+                input.disabled = true; btn.disabled = true;
+                setTimeout(() => {
+                    marker.closePopup(); marker.unbindPopup();
+                    showSolvedLabel(loc.name, true);
+                    if (solvedCount === activeQuizData.length) setTimeout(endQuizEarly, 600);
+                }, 2600);
+                return;
+            }
+            feedback.textContent = `Not ${guessed ? guessed.name : 'that one'}. One more try, then the answer is shown.${insult ? ' ' + insult : ''}`;
+            feedback.className = 'quiz-feedback is-wrong';
+            input.value = ''; input.dataset.selectedId = ''; btn.disabled = true;
+            clearTimeout(feedback._t);
+            feedback._t = setTimeout(() => feedback.classList.add('hidden'), 4000);
         };
 
         // Pushes the map down automatically to prevent popup hiding under the header toolbar
-        if (gameMode !== 'find') marker.bindPopup(popupWrap, { minWidth: 220, offset: [0, -10], autoPanPaddingTopLeft: [10, 90] });
+        if (gameMode !== 'find') marker.bindPopup(popupWrap, { minWidth: 220, offset: [0, -10], autoPanPaddingTopLeft: [10, 150] });
         
         // Auto focus input when dot is clicked
         marker.on('popupopen', () => { syncHintButtons(); setTimeout(() => { input.focus(); }, 50); mobileCenterMarker(marker); });
@@ -237,9 +285,61 @@ function endQuizEarly() {
     const tb = Math.max(0, 10000 - (secondsElapsed * 10));
     finalScore = Math.max(0, points + tb - hintPenalty);
     document.getElementById('sum-final-score').innerText = finalScore.toLocaleString();
+    renderRoundSummary();
     switchView('summary-view');
-    fireConfetti();
+    if (activeQuizData.length && solvedCount === activeQuizData.length) fireConfetti();
 }
+
+// The end screen says what actually happened: how many places were placed, which ones
+// need another look, and what to do next.
+function renderRoundSummary() {
+    const total = activeQuizData.length;
+    const stats = Object.values(quizStats);
+    const placed = stats.filter(q => q.solved && !q.revealed).length;
+    const clean = stats.filter(q => q.solved && !q.revealed && q.mistakes === 0 && q.hintsUsed.length === 0).length;
+    const complete = total > 0 && solvedCount === total;
+    const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+    if (complete && clean === total) { set('sum-kicker', 'Flawless'); set('sum-title', 'Victory Is Thine!'); }
+    else if (complete) { set('sum-kicker', 'Round complete'); set('sum-title', 'Every Place Charted'); }
+    else if (placed) { set('sum-kicker', 'Ended early'); set('sum-title', 'The Voyage Pauses'); }
+    else { set('sum-kicker', 'Ended early'); set('sum-title', 'No Places Charted Yet'); }
+    set('sum-line', `You placed ${placed} of ${total}${clean && clean !== placed ? `, ${clean} on the first try` : (clean && clean === placed && placed ? ', all on the first try' : '')}.`);
+
+    const review = activeQuizData
+        .map(loc => ({ loc, q: quizStats[loc.id] }))
+        .filter(({ q }) => q && (!q.solved || q.revealed || q.mistakes > 0 || q.hintsUsed.length));
+    const list = document.getElementById('sum-review-list');
+    if (list) {
+        list.replaceChildren(...review.slice(0, 24).map(({ loc, q }) => {
+            const li = document.createElement('li');
+            const name = document.createElement('strong');
+            name.textContent = loc.name;
+            const note = document.createElement('span');
+            note.textContent = !q.solved ? 'not reached' : q.revealed ? 'answer shown' : q.mistakes ? `${q.mistakes} wrong ${q.mistakes === 1 ? 'try' : 'tries'}` : 'hint used';
+            li.append(name, note);
+            return li;
+        }));
+    }
+    document.getElementById('sum-review')?.classList.toggle('hidden', !review.length);
+    document.getElementById('sum-study-btn')?.classList.toggle('hidden', !review.some(({ q }) => q.solved));
+    // Nothing placed means nothing worth posting.
+    document.getElementById('submit-score-section')?.classList.toggle('hidden', !placed);
+}
+
+async function confirmQuitQuiz() {
+    const left = Math.max(0, activeQuizData.length - solvedCount);
+    const ok = await customConfirm({
+        title: 'End this round?',
+        message: left ? `${left} ${left === 1 ? 'place is' : 'places are'} still unplaced. Your score so far will be shown.` : 'Your score will be shown.',
+        confirmText: 'End round',
+        cancelText: 'Keep playing',
+        danger: true
+    });
+    if (ok) endQuizEarly();
+}
+
+function playAgain() { startQuiz(activeQuizMode === 'custom' ? 'custom' : 'default'); }
+function studyMissed() { switchView('rapid-cram-view'); }
 
 function getSubmittedName() {
     const input = document.getElementById('submit-player-name');
@@ -251,39 +351,81 @@ function getSubmittedName() {
     return name;
 }
 
+// Scores that couldn't be sent (offline, or the connection dropped) wait in this browser
+// and are sent when the connection returns, so a classroom Wi-Fi hiccup never loses a round.
+const PENDING_SCORES_KEY = 'hero_pending_scores';
+const readPendingScores = () => { try { const v = JSON.parse(localStorage.getItem(PENDING_SCORES_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+const writePendingScores = list => { try { list.length ? localStorage.setItem(PENDING_SCORES_KEY, JSON.stringify(list.slice(-5))) : localStorage.removeItem(PENDING_SCORES_KEY); } catch {} };
+function queueScore(entry) {
+    // Keep only the best pending score per board.
+    const list = readPendingScores().filter(e => e.board !== entry.board || e.score > entry.score);
+    if (!list.some(e => e.board === entry.board)) list.push(entry);
+    writePendingScores(list);
+}
+const isNetworkError = e => !navigator.onLine || ['unavailable', 'deadline-exceeded', 'network-request-failed'].includes(e && e.code);
+
+function sendScore(entry) {
+    const scoreRef = db.collection('artifacts').doc(appId).collection('public').doc('data').collection(entry.board).doc(userId);
+    const payload = {
+        userId, name: entry.name, score: entry.score, time: entry.time, tour: entry.tour, perfect: entry.perfect,
+        timestamp: firebase.firestore.FieldValue.serverTimestamp()
+    };
+    return scoreRef.get().then(snapshot => {
+        const previous = snapshot.exists ? snapshot.data() : null;
+        const better = !previous || entry.score > Number(previous.score) || (entry.score === Number(previous.score) && entry.time < Number(previous.time));
+        if (!better) {
+            if (previous.name === entry.name) return false;
+            return scoreRef.update({ name: entry.name, timestamp: firebase.firestore.FieldValue.serverTimestamp() }).then(() => false);
+        }
+        return scoreRef.set(payload).then(() => true);
+    });
+}
+
+function flushPendingScores() {
+    if (!db || !userId || !navigator.onLine) return;
+    const list = readPendingScores();
+    if (!list.length) return;
+    writePendingScores([]);
+    list.reduce((chain, entry) => chain.then(() => sendScore(entry)
+        .then(() => showToast(`Your saved ${entry.tour} score was sent.`, 'success'))
+        .catch(e => { if (isNetworkError(e)) queueScore(entry); })), Promise.resolve());
+}
+window.addEventListener('online', () => setTimeout(flushPendingScores, 1500));
+window.addEventListener('hero-auth-state', () => setTimeout(flushPendingScores, 2500));
+
 function submitScore() {
-    if(!db || !userId) return showToast("Offline mode.", "error");
     // Only the shared tour counts: custom quizzes have their own locations, so their scores aren't comparable.
     if (activeQuizMode !== 'default') return showToast("Custom quiz scores aren't posted to the leaderboard.", "info");
     const name = getSubmittedName();
-    const perfect = activeQuizData.length > 0 && solvedCount === activeQuizData.length && Object.values(quizStats).every(q => q.solved && q.mistakes === 0 && q.hintsUsed.length === 0);
-    const scoreRef = db.collection('artifacts').doc(appId).collection('public').doc('data').collection(QUIZZES[yearMode].lb).doc(userId);
-    const payload = {
-        userId, name, score: finalScore, time: Math.max(1, secondsElapsed), tour: QUIZZES[yearMode].label, perfect,
-        timestamp: firebase.firestore.FieldValue.serverTimestamp()
-    };
-    scoreRef.get().then(snapshot => {
-        const previous = snapshot.exists ? snapshot.data() : null;
-        const better = !previous || finalScore > Number(previous.score) || (finalScore === Number(previous.score) && secondsElapsed < Number(previous.time));
-        if (!better) {
-            if (previous.name === name) return false;
-            return scoreRef.update({ name, timestamp: firebase.firestore.FieldValue.serverTimestamp() }).then(() => false);
-        }
-        return scoreRef.set(payload).then(() => true);
-    }).then(saved => {
-        if (typeof window.appendProfileEntry === 'function') window.appendProfileEntry({ board: QUIZZES[yearMode].label, name, score: finalScore, time: secondsElapsed, perfect, hints: Object.values(quizStats).reduce((total, q) => total + q.hintsUsed.length, 0), at: Date.now() });
+    const perfect = activeQuizData.length > 0 && solvedCount === activeQuizData.length && Object.values(quizStats).every(q => q.solved && !q.revealed && q.mistakes === 0 && q.hintsUsed.length === 0);
+    const entry = { board: QUIZZES[yearMode].lb, name, score: finalScore, time: Math.max(1, secondsElapsed), tour: QUIZZES[yearMode].label, perfect, at: Date.now() };
+    const button = document.getElementById('submit-score-btn');
+    if (!db || !userId || !navigator.onLine) {
+        queueScore(entry);
+        if (button) button.disabled = true;
+        return showToast("You're offline. Your score is saved here and will be sent when you reconnect.", 'info');
+    }
+    sendScore(entry).then(saved => {
+        if (typeof window.appendProfileEntry === 'function') window.appendProfileEntry({ board: entry.tour, name, score: finalScore, time: secondsElapsed, perfect, hints: Object.values(quizStats).reduce((total, q) => total + q.hintsUsed.length, 0), at: Date.now() });
         if (typeof window.confirmLeaderboardName === 'function') window.confirmLeaderboardName(name, saved);
         else showToast(`Score saved for ${name}!`, 'success');
         if (!saved) return;
         window.dispatchEvent(new Event('hero-score-saved'));
         setTimeout(() => switchView('leaderboard-view'), 1000);
-    }).catch(e => showToast(`Could not save score (${e.code || 'error'}).`, 'error'));
+    }).catch(e => {
+        if (isNetworkError(e)) {
+            queueScore(entry);
+            return showToast('The connection dropped. Your score is saved here and will be sent when you reconnect.', 'info');
+        }
+        showToast(`Could not save score (${e.code || 'error'}).`, 'error');
+    });
 }
 
 function fireConfetti() {
+    if (document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const canvas = document.getElementById('confetti-canvas');
     canvas.classList.remove('hidden'); canvas.width = window.innerWidth; canvas.height = window.innerHeight;
-    const ctx = canvas.getContext('2d'), pieces = [], colors = ['#4f46e5', '#10b981', '#f59e0b', '#ec4899'];
+    const ctx = canvas.getContext('2d'), pieces = [], colors = (() => { const css = getComputedStyle(document.documentElement); return ['--sec', '--brand-500', '--brand-600', '--ink-500'].map(v => css.getPropertyValue(v).trim() || '#d4af37'); })();
     for (let i = 0; i < 150; i++) pieces.push({ x: Math.random() * canvas.width, y: -canvas.height * Math.random(), size: Math.random() * 10 + 5, color: colors[Math.floor(Math.random() * colors.length)], speed: Math.random() * 5 + 3, angle: Math.random() * 360, spin: Math.random() * 0.2 - 0.1 });
     function animate() {
         if(canvas.classList.contains('hidden')) return;

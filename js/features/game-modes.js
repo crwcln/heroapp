@@ -128,19 +128,48 @@ async function clearMisses() {
     renderReview(); missBadge();
 }
 function findClick(marker, loc) {
-    const t = findQueue[0]; if (!t || marker._done) return;
+    const t = findQueue[0]; if (!t || marker._done || findClick.busy) return;
+    const stat = quizStats[t.id];
     if (loc.id === t.id) {
-        const mk = quizStats[t.id].mistakes; points += mk === 0 ? 1000 : (mk === 1 ? 500 : 100); solvedCount++; quizStats[t.id].solved = true; marker._done = true;
+        const mk = stat.mistakes; points += mk === 0 ? 1000 : (mk === 1 ? 500 : 100); solvedCount++; stat.solved = true; marker._done = true;
         marker.setIcon(L.divIcon({ className: 'custom-div-icon', html: "<div class='marker-pin solved'></div>", iconSize: [26, 26], iconAnchor: [13, 13] }));
         document.getElementById('q-solved').innerText = solvedCount;
         if (typeof updateScoreDisplay === 'function') updateScoreDisplay(); else document.getElementById('q-score').innerText = points.toLocaleString();
         findQueue.shift(); findBanner();
         if (!findQueue.length) setTimeout(endQuizEarly, 900);
-    } else {
-        quizStats[t.id].mistakes++; recordMiss(t.name); badInput(document.getElementById('find-banner'));
-        const insult = typeof quizInsult === 'function' ? quizInsult() : '';
-        showToast(insult ? `Not that one. ${insult}` : 'Not that one. Try again!', 'error');
+        return;
     }
+    stat.mistakes++; recordMiss(t.name); badInput(document.getElementById('find-banner'));
+    const insult = typeof quizInsult === 'function' ? quizInsult() : '';
+    if (stat.mistakes < 2) {
+        showToast(`That's ${loc.name}. One more try, then the answer is shown.${insult ? ' ' + insult : ''}`, 'error');
+        return;
+    }
+    // Second miss: show where the place really is, then move on. It counts as placed for 0 points.
+    let answer = null;
+    map.eachLayer(layer => { if (!answer && layer._loc && layer._loc.id === t.id) answer = layer; });
+    const pin = answer && answer.getElement && answer.getElement()?.querySelector('.marker-pin');
+    pin?.classList.add('fam-reveal', 'is-answer');
+    if (answer) {
+        const label = document.createElement('div');
+        label.textContent = t.name;
+        answer.bindTooltip(label, { permanent: true, direction: 'top', offset: [0, -14], className: 'rc-label rc-label-answer' }).openTooltip();
+        if (!map.getBounds().pad(-0.1).contains(answer.getLatLng())) map.panTo(answer.getLatLng());
+    }
+    showToast(`That's ${loc.name}. ${t.name} is the gold pin. It's marked for review.${insult ? ' ' + insult : ''}`, 'info');
+    findClick.busy = true;
+    setTimeout(() => {
+        findClick.busy = false;
+        if (answer) {
+            answer.unbindTooltip();
+            answer._done = true;
+            answer.setIcon(L.divIcon({ className: 'custom-div-icon', html: "<div class='marker-pin solved revealed'></div>", iconSize: [26, 26], iconAnchor: [13, 13] }));
+        }
+        stat.solved = true; stat.revealed = true; solvedCount++;
+        document.getElementById('q-solved').innerText = solvedCount;
+        findQueue.shift(); findBanner();
+        if (!findQueue.length) setTimeout(endQuizEarly, 600);
+    }, 2600);
 }
 function findBanner() {
     let b = document.getElementById('find-banner');

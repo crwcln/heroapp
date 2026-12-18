@@ -149,10 +149,12 @@
         match /playerProfiles/{profileId} {
           function validProfile() {
             return profileId.matches('^[0-9a-f]{64}$')
-              && request.resource.data.keys().hasOnly(['name', 'userId', 'history', 'surveyRuns', 'createdAt', 'updatedAt'])
+              && request.resource.data.keys().hasOnly(['name', 'userId', 'history', 'surveyRuns', 'lodestone', 'createdAt', 'updatedAt'])
               && request.resource.data.name is string && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 24
               && request.resource.data.history is map && request.resource.data.history.size() <= 500
               && (!('surveyRuns' in request.resource.data) || (request.resource.data.surveyRuns is map && request.resource.data.surveyRuns.size() <= 50))
+              // Lodestone review schedules, one map per tour (default, twoyear, custom).
+              && (!('lodestone' in request.resource.data) || (request.resource.data.lodestone is map && request.resource.data.lodestone.keys().hasOnly(['default', 'twoyear', 'custom'])))
               && request.resource.data.updatedAt is timestamp;
           }
           allow get: if signedIn() && profileId.matches('^[0-9a-f]{64}$');
@@ -292,27 +294,53 @@
         }
 
         // Feedback: visitors can only create; only admin can read, change status, or delete
+        // One report a minute per visitor: the report and this stamp are written together in one batch.
+        match /feedbackRate/{uid} {
+          allow read: if signedIn() && request.auth.uid == uid;
+          allow create: if signedIn() && request.auth.uid == uid
+            && request.resource.data.keys().hasOnly(['last'])
+            && request.resource.data.last == request.time;
+          allow update: if signedIn() && request.auth.uid == uid
+            && request.resource.data.keys().hasOnly(['last'])
+            && request.resource.data.last == request.time
+            && request.time > resource.data.last + duration.value(60, 's');
+        }
+
         match /feedback/{docId} {
+          function feedbackDoc() { return get(/databases/$(database)/documents/artifacts/$(appId)/public/data/feedback/$(docId)); }
           allow create: if signedIn()
-            && request.resource.data.keys().hasOnly(['id', 'type', 'typeLabel', 'area', 'title', 'description', 'userId', 'status', 'mode', 'attachments', 'createdAt', 'appVersion', 'contact', 'severity', 'frequency', 'steps', 'diagnostics'])
+            && request.resource.data.keys().hasOnly(['id', 'type', 'typeLabel', 'area', 'title', 'description', 'userId', 'status', 'mode', 'attachments', 'attachmentChunks', 'createdAt', 'appVersion', 'contact', 'severity', 'frequency', 'steps', 'diagnostics'])
             && request.resource.data.keys().hasAll(['id', 'type', 'title', 'description', 'userId', 'status', 'createdAt'])
+            && request.resource.data.id == docId
             && request.resource.data.userId == request.auth.uid
             && request.resource.data.status == 'new'
+            && request.resource.data.createdAt == request.time
             && request.resource.data.title is string && request.resource.data.title.size() <= 120
             && request.resource.data.description is string && request.resource.data.description.size() <= 2000
-            && request.resource.data.attachments.size() <= 5;
+            && (!('attachments' in request.resource.data) || (request.resource.data.attachments is list && request.resource.data.attachments.size() <= 5))
+            && (!('attachmentChunks' in request.resource.data) || (request.resource.data.attachmentChunks is map && request.resource.data.attachmentChunks.size() <= 5))
+            && (isAdmin() || getAfter(/databases/$(database)/documents/artifacts/$(appId)/public/data/feedbackRate/$(request.auth.uid)).data.last == request.time);
           allow read, delete: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
           allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
 
           // Attachments (photos/videos) are stored as base64 chunks: visitors can only create, admin reads/deletes
           match /files/{chunkId} {
+            // A chunk must belong to a report this visitor filed in the last 15 minutes, and match its declared file and chunk count.
             allow create: if signedIn()
+              && chunkId.matches('f[a-z0-9]{1,9}_[0-9]{3}')
+              && exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/feedback/$(docId))
+              && feedbackDoc().data.userId == request.auth.uid
+              && request.time < feedbackDoc().data.createdAt + duration.value(15, 'm')
+              && ('attachmentChunks' in feedbackDoc().data)
+              && chunkId.split('_')[0] in feedbackDoc().data.attachmentChunks
+              && feedbackDoc().data.attachmentChunks[chunkId.split('_')[0]] == request.resource.data.total
+              && int(chunkId.split('_')[1]) == request.resource.data.index
               && request.resource.data.keys().hasOnly(['userId', 'name', 'type', 'index', 'total', 'data'])
               && request.resource.data.keys().hasAll(['userId', 'name', 'type', 'index', 'total', 'data'])
               && request.resource.data.userId == request.auth.uid
               && request.resource.data.name is string && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 200
-              && request.resource.data.index is int && request.resource.data.index >= 0 && request.resource.data.index < 40
-              && request.resource.data.total is int && request.resource.data.total >= 1 && request.resource.data.total <= 40
+              && request.resource.data.index is int && request.resource.data.index >= 0 && request.resource.data.index < 20
+              && request.resource.data.total is int && request.resource.data.total >= 1 && request.resource.data.total <= 20
               && request.resource.data.index < request.resource.data.total
               && request.resource.data.data is string && request.resource.data.data.size() <= 760000
               && (request.resource.data.type.matches('image/.*') || request.resource.data.type.matches('video/.*'));

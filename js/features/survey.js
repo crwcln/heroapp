@@ -589,8 +589,7 @@
         section.className = 'sq-admin bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-5';
         section.innerHTML = `<div class="sq-admin-head">
                 <div>
-                    <span class="sq-eyebrow">STEWARD VIEW</span>
-                    <h3>Class survey</h3>
+                                        <h3>Class survey</h3>
                     <p>Schedule the reflection survey that appears across Hero after the class test. Responses are anonymous and limited to one per person: each password profile answers once per run on every device.</p>
                 </div>
                 <label class="sq-switch" for="sq-enabled">

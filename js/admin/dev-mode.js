@@ -59,7 +59,7 @@ function renderDevCard() {
     const btn = document.getElementById('dev-toggle-btn');
     if (btn) {
         btn.innerText = siteDev ? 'Disable Dev Mode' : 'Enable Dev Mode';
-        btn.className = 'w-full text-white font-bold py-3 rounded-lg transition shadow ' + (siteDev ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-amber-600 hover:bg-amber-700');
+        btn.className = 'cm-btn w-full ' + (siteDev ? 'go' : 'danger');
     }
     const messageInput = document.getElementById('dev-message-input');
     if (messageInput && document.activeElement !== messageInput) messageInput.value = siteDevMessage;
@@ -208,7 +208,7 @@ function renderDisableCard() {
     const btn = document.getElementById('disable-toggle-btn');
     if (btn) {
         btn.innerText = siteDisable.enabled ? 'Disable scheduled downtime' : 'Enable scheduled downtime';
-        btn.className = 'w-full text-white font-bold py-3 rounded-lg transition shadow ' + (siteDisable.enabled ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700');
+        btn.className = 'cm-btn w-full ' + (siteDisable.enabled ? 'go' : 'danger');
     }
     const timeOnlyBox = document.getElementById('disable-time-only');
     if (timeOnlyBox && document.activeElement !== timeOnlyBox) timeOnlyBox.checked = siteDisable.timeOnly;

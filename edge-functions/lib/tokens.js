@@ -61,3 +61,29 @@ const cookieBase = (name, value, maxAge) =>
 
 export const setCookie = (name, value) => cookieBase(name, value, Math.floor(TOKEN_TTL_MS / 1000));
 export const clearCookie = (name) => `${name}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict`;
+
+// Page scripts get a stand-in that carries only the expiry time. The signed token itself stays in
+// the HttpOnly cookie, so an injected script can't copy it off the site.
+export const sessionMarker = (token) => `${String(token || '').split('.')[0]}.session`;
+
+// Best-effort login throttling per client. Edge isolates are short-lived, so this complements
+// (rather than replaces) an EdgeOne WAF rate-limit rule on /api/*auth.
+const FAILURES = new Map();
+export function clientIp(context) {
+  // Only trust the address EdgeOne observed; X-Forwarded-For can be set by the caller.
+  const eo = context.request && context.request.eo;
+  return context.clientIp || (eo && eo.clientIp) || context.request.headers.get('eo-connecting-ip') || 'unknown';
+}
+export function throttled(key) {
+  const entry = FAILURES.get(key);
+  return entry && entry.until > Date.now() ? Math.ceil((entry.until - Date.now()) / 1000) : 0;
+}
+export function recordFailure(key) {
+  const previous = FAILURES.get(key);
+  const count = Math.min((previous && previous.count || 0) + 1, 8);
+  // Two free tries, then 2s, 4s, 8s ... up to 5 minutes.
+  const delay = count <= 2 ? 0 : Math.min(300000, 1000 * (2 ** (count - 2)));
+  FAILURES.set(key, { count, until: Date.now() + delay });
+  if (FAILURES.size > 10000) for (const [k, v] of FAILURES) if (v.until < Date.now()) FAILURES.delete(k);
+}
+export const clearFailures = (key) => FAILURES.delete(key);

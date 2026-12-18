@@ -2,8 +2,9 @@
     'use strict';
     const KEY = 'insultTone';
     const PUBLIC_KEY = 'hero_insult_tone';
-    const ORDER = ['off', 'snarky', 'vulgar', 'extreme'];
-    const LABELS = { off: 'Off', snarky: 'Snarky', vulgar: 'Vulgar', extreme: 'Extreme' };
+    // Vulgar and extreme tones were removed: this is a class study app.
+    const ORDER = ['off', 'snarky'];
+    const LABELS = { off: 'Off', snarky: 'Snarky' };
     const TONES = {
         off: [],
         snarky: [
@@ -23,45 +24,9 @@
             'Congratulations, you found a new way to be geographically illegal.',
             'Sweetie, that pin was nowhere near the plot.',
             'Your brain just returned to sender.'
-        ],
-        vulgar: [
-            "You fucking idiot — you're never passing this quiz.",
-            'What the fuck was that?',
-            'You dumb son of a bitch, even the map gave up on you.',
-            'That was so wrong it should be reported to HR.',
-            'Holy shit, did you aim for the wrong continent on purpose?',
-            'You absolute walnut, that pin was not even close.',
-            'Fuck me, that was painful to watch.',
-            "You've got the geographic instincts of a wet paper bag.",
-            'That answer is a steaming pile of bullshit.',
-            'No wonder the map is looking at you like that, you degenerate.',
-            "If dumb were a country, you'd have just found the capital.",
-            'You worthless little gremlin, try reading the question next time.',
-            'That click was a crime against geography and common sense.',
-            'Get the fuck out of here with that answer.',
-            "You're a walking L and this quiz is your arrest record.",
-            "Even the hint button just muttered `Jesus Christ.`"
-        ],
-        extreme: [
-            'You absolute fucking disaster, even the answer key is embarrassed to be seen with you.',
-            'That was so fucking wrong the map wants a restraining order.',
-            'You planetary-grade dumbass, you just clicked the geographic equivalent of your own face.',
-            'Congratulations, you achieved a perfect score in being insufferably wrong.',
-            'The map just reported you to the geography police. Book yourself a lawyer, champ.',
-            'You dumb motherfucker, that was never a possibility. Not even in a fever dream.',
-            'If embarrassment had a delete key, you would have worn it out by now.',
-            'That answer was a war crime against basic map literacy.',
-            'You sick little goblin, did you spin the globe and pick with your eyes closed?',
-            'Get the fuck out of the quiz before the other answers start laughing.',
-            "You're a fucking embarrassment to every compass ever made.",
-            'Even your shadow just shook its head and walked away.',
-            'That click was so stupid it needs its own warning label.',
-            'You have the brainpower of a damp cracker and the confidence of a dictator.',
-            'The quiz is not hard; you are just spectacularly badly built.',
-            'You absolute shitgibbon, you are never passing this quiz or any quiz.'
         ]
     };
-    const LAST = { snarky: -1, vulgar: -1, extreme: -1 };
+    const LAST = { snarky: -1 };
     let adminMax = 'off';
     let publicTone = 'off';
     window.quizInsultMode = 'off';

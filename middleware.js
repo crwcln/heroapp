@@ -46,7 +46,43 @@ async function getLaunchConfig(request) {
   return value;
 }
 
+// Content Security Policy for the app page. Scripts must come from this site or carry the
+// per-request nonce, so injected markup can't run code. Other directives list what Hero really
+// loads: Firebase (googleapis), map tiles (any https image), Google Fonts, Nominatim geocoding.
+function contentSecurityPolicy(nonce) {
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}'`,
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' data: https://fonts.gstatic.com",
+    "img-src 'self' data: blob: https:",
+    "media-src 'self' data: blob: https:",
+    "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://nominatim.openstreetmap.org",
+    "frame-src 'self' https://*.firebaseapp.com",
+    "worker-src 'self'",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    'upgrade-insecure-requests',
+  ].join('; ');
+}
+
+function makeNonce() {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return btoa(String.fromCharCode(...bytes)).replace(/[^A-Za-z0-9]/g, '');
+}
+
+// Give every <script> tag the nonce (inline ones need it; external ones are harmless with it).
+const addNonce = (html, nonce) => html.replace(/<script\b(?![^>]*\bnonce=)/gi, `<script nonce="${nonce}"`);
+
 async function getSession(request) {
+  // Most visitors have no login cookie: skip the lookup so a flood of page loads
+  // doesn't turn into a flood of internal session checks.
+  const cookie = request.headers.get('cookie') || '';
+  if (!/(?:^|;\s*)hero_(?:admin|dev)=/.test(cookie)) return { admin: false, dev: false };
   try {
     const response = await fetch(new URL('/api/session', request.url), {
       headers: { cookie: request.headers.get('cookie') || '' },
@@ -171,8 +207,11 @@ export async function middleware(context) {
     // Its password is checked by /api/auth; no privileged state is stored here.
   }
 
+  const nonce = makeNonce();
+  html = addNonce(html, nonce);
   const headers = new Headers(upstream.headers);
   for (const [key, value] of Object.entries(SECURITY_HEADERS)) headers.set(key, value);
+  headers.set('Content-Security-Policy', contentSecurityPolicy(nonce));
   return new Response(html, { status: upstream.status, statusText: upstream.statusText, headers });
 }
 

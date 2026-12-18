@@ -133,7 +133,12 @@ function maybeShowAnnPopup() {
     renderAnnouncementBody(document.getElementById('global-msg-text'), latest);
     const tagBox = document.getElementById('gm-tags'); tagBox.innerHTML = '';
     (latest.tags || []).forEach(t => { const s = document.createElement('span'); s.className = 'ann-tag'; s.style.cssText = 'background:rgba(255,255,255,.22);color:#fff'; s.textContent = t; tagBox.appendChild(s); });
-    if (localStorage.getItem('hero_lastSeenAnn') !== latest.id) { modal.classList.remove('hidden'); mini.classList.add('hidden'); lucide.createIcons(); }
+    if (localStorage.getItem('hero_lastSeenAnn') !== latest.id) {
+        // One popup per visit: a steward announcement outranks the changelog, which waits for next time.
+        window.__heroPopupShown = 'announcement';
+        document.getElementById('changelog-popup')?.classList.add('hidden');
+        modal.classList.remove('hidden'); mini.classList.add('hidden'); lucide.createIcons();
+    }
     else { modal.classList.add('hidden'); mini.classList.remove('hidden'); }
 }
 window.dismissGlobalMsg = function () {

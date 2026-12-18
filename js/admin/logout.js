@@ -1,10 +1,9 @@
 // ================= ADMIN LOG OUT =================
 (function () {
-    const save = document.getElementById('save-global-btn'), wrap = document.createElement('div');
-    if (!save) return;
-    wrap.className = 'flex gap-2 items-center flex-wrap'; save.replaceWith(wrap);
+    const slot = document.getElementById('admin-head-actions');
+    if (!slot) return;
     const out = document.createElement('button');
-    out.className = 'cm-btn ghost flex items-center gap-2'; out.innerHTML = '<i data-lucide="log-out" class="w-4 h-4"></i> Log out';
+    out.type = 'button'; out.className = 'cm-btn ghost sm'; out.innerHTML = '<i data-lucide="log-out" class="w-4 h-4"></i> Log out';
     out.onclick = async () => {
         sessionStorage.removeItem('mq_devUnlocked');
         sessionStorage.removeItem('mq_server_session');
@@ -13,5 +12,5 @@
         fetch('/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ target: 'dev' }) }).catch(() => {});
         applyDevScreen();
     };
-    wrap.append(out, save); lucide.createIcons();
+    slot.append(out); lucide.createIcons();
 })();

@@ -94,3 +94,7 @@ else heroBoot.reach('scripts');
 if (devUnlocked()) hideCover();
 setTimeout(() => hideCover(true), 11000);
 setInterval(() => applyDisableScreen(), 60000);
+// The service worker also keeps an offline copy of the app (see firebase-messaging-sw.js).
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('/firebase-messaging-sw.js').catch(() => {}));
+}

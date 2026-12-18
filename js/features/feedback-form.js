@@ -1,5 +1,5 @@
 // ================= FEEDBACK =================
-const FB = { maxFiles: 5, maxVideo: 8 * 1048576, maxImage: 20 * 1048576, imgTarget: 450 * 1024, maxTotal: 10 * 1048576, cooldownMs: 30000 };
+const FB = { maxFiles: 5, maxVideo: 8 * 1048576, maxImage: 20 * 1048576, imgTarget: 450 * 1024, maxTotal: 10 * 1048576, cooldownMs: 61000 };
 const FB_CHUNK = 700000; // multiple of 4 so every chunk is independently valid base64
 const FB_TYPES = { bug: 'Bug report', location: 'Incorrect or missing location', feature: 'Feature request', general: 'General feedback', beta: 'Beta tester application', other: 'Other' };
 let fbFiles = [], fbBusy = false, fbPendingId = null, fbPrevView = 'home-view', fbCurView = 'home-view';
@@ -121,27 +121,29 @@ function fbBar(f) {
     const bar = document.querySelector(`[data-fid="${f.id}"] .fb-bar`);
     if (bar) bar.style.width = Math.round(f.progress * 100) + '%';
 }
-async function fbUpload(f, fbId) {
-    f.status = 'uploading'; f.progress = 0;
+// Read a file and plan its chunks before the report is filed: the rules only accept chunks the report declares.
+async function fbPrepare(f) {
     f.fid = 'f' + Math.random().toString(36).slice(2, 9); // fresh id per attempt (chunks are create-only)
-    fbRenderFiles();
-    const b64 = await new Promise((res, rej) => {
+    f.b64 = await new Promise((res, rej) => {
         const r = new FileReader();
         r.onload = () => res(String(r.result).split(',')[1]);
         r.onerror = () => rej(r.error);
         r.readAsDataURL(f.file);
     });
-    const total = Math.ceil(b64.length / FB_CHUNK);
-    f.chunks = total;
-    const col = fbCol().doc(fbId).collection('files');
+    f.chunks = Math.ceil(f.b64.length / FB_CHUNK);
+}
+async function fbUpload(f, fbId) {
+    f.status = 'uploading'; f.progress = 0;
+    fbRenderFiles();
+    const col = fbCol().doc(fbId).collection('files'), total = f.chunks;
     for (let i = 0; i < total; i++) {
         await col.doc(`${f.fid}_${String(i).padStart(3, '0')}`).set({
             userId, name: f.file.name.slice(0, 100), type: f.file.type, index: i, total,
-            data: b64.slice(i * FB_CHUNK, (i + 1) * FB_CHUNK)
+            data: f.b64.slice(i * FB_CHUNK, (i + 1) * FB_CHUNK)
         });
         f.progress = (i + 1) / total; fbBar(f); fbSubmitLabel();
     }
-    f.status = 'done'; f.progress = 1; fbBar(f);
+    f.status = 'done'; f.progress = 1; f.b64 = null; fbBar(f);
 }
 // drag & drop + paste
 (function () {
@@ -202,21 +204,21 @@ async function fbSubmit() {
     if (first) { fbEl(first).focus(); return; }
     if (fbVal('fb-website')) { fbShowSuccess('SPAM0000'); return; } // honeypot
     if (!db || !userId) return showToast('Cannot send feedback while offline.', 'error');
-    if (Date.now() - Number(localStorage.getItem('mq_fbLast') || 0) < FB.cooldownMs) return showToast('Please wait a few seconds before sending another report.', 'info');
+    if (Date.now() - Number(localStorage.getItem('mq_fbLast') || 0) < FB.cooldownMs) return showToast('You can send one report a minute. Please wait and try again.', 'info');
 
     fbBusy = true; fbSubmitLabel();
-    fbPendingId = fbPendingId || ('fb_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
+    fbPendingId = 'fb_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    let filed = false;
     try {
-        for (const f of fbFiles.filter(x => x.status !== 'done')) {
-            try { await fbUpload(f, fbPendingId); }
-            catch (e) { console.error('Upload failed', e); f.status = 'error'; fbRenderFiles(); throw new Error('upload'); }
-        }
+        try { for (const f of fbFiles) await fbPrepare(f); }
+        catch (e) { console.error('Could not read attachment', e); throw new Error('read'); }
         const doc = {
             id: fbPendingId, type, typeLabel: FB_TYPES[type], area: fbEl('fb-area').value,
             title, description: desc, userId, status: 'new', mode: yearMode,
             attachments: fbFiles.map(f => ({ id: f.fid, name: f.file.name.slice(0, 100), type: f.file.type, size: f.file.size, chunks: f.chunks })),
             createdAt: firebase.firestore.FieldValue.serverTimestamp()
         };
+        if (fbFiles.length) doc.attachmentChunks = Object.fromEntries(fbFiles.map(f => [f.fid, f.chunks]));
         const ver = typeof clEntries !== 'undefined' && clEntries[0] && clEntries[0].version;
         if (ver) doc.appVersion = String(ver);
         if (contact) doc.contact = contact;
@@ -225,12 +227,24 @@ async function fbSubmit() {
             if (fbVal('fb-steps')) doc.steps = fbVal('fb-steps');
         }
         if (type !== 'beta' && fbEl('fb-diag').checked) doc.diagnostics = fbDiagnostics();
-        await db.collection('artifacts').doc(appId).collection('public').doc('data').collection('feedback').doc(fbPendingId).set(doc);
+        const data = db.collection('artifacts').doc(appId).collection('public').doc('data');
+        const batch = db.batch();
+        batch.set(data.collection('feedback').doc(fbPendingId), doc);
+        batch.set(data.collection('feedbackRate').doc(userId), { last: firebase.firestore.FieldValue.serverTimestamp() });
+        await batch.commit();
+        filed = true;
         localStorage.setItem('mq_fbLast', String(Date.now()));
+        let failed = 0;
+        for (const f of fbFiles) {
+            try { await fbUpload(f, fbPendingId); }
+            catch (e) { console.error('Upload failed', e); f.status = 'error'; failed++; fbRenderFiles(); }
+        }
+        if (failed) showToast(`Your report was sent, but ${failed === 1 ? 'one attachment' : failed + ' attachments'} could not be uploaded.`, 'error');
         fbShowSuccess(fbPendingId.slice(-8).toUpperCase());
         fbPendingId = null;
     } catch (e) {
-        if (e.message === 'upload') showToast('Some attachments failed to upload. Remove them or try again.', 'error');
+        if (e.message === 'read') showToast('An attachment could not be read. Remove it or try again.', 'error');
+        else if (!filed && e.code === 'permission-denied') showToast('You can send one report a minute. Please wait and try again.', 'info');
         else { console.error(e); showToast(`Could not send feedback (${e.code || 'error'}).`, 'error'); }
     } finally {
         fbBusy = false; fbSubmitLabel();

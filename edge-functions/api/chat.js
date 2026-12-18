@@ -7,6 +7,8 @@
 //                        only for valid guest or steward sessions. This function adds a best-effort
 //                        per-user burst/daily backstop; the browser also keeps a 12-question daily cap.
 
+import { clientIp } from '../lib/tokens.js';
+
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
@@ -34,6 +36,30 @@ function takeClioAllowance(uid, now = Date.now()) {
     for (const [key, entry] of CLIO_USAGE) if (now >= entry.dayEndsAt) CLIO_USAGE.delete(key);
   }
   return { allowed: true, remaining: CLIO_DAILY_MAX - usage.dailyCount };
+}
+
+// Anonymous Firebase accounts are free to create, so a per-uid limit alone can be sidestepped.
+// These per-IP and per-isolate budgets cap how much Gemini quota any one source, or everyone, can use.
+const CLIO_MAX_BODY = 7 * 1024 * 1024;
+const IP_MINUTE_MAX = 8, IP_DAILY_MAX = 60, GLOBAL_HOURLY_MAX = 600;
+const IP_USAGE = new Map();
+let globalWindow = { endsAt: 0, count: 0 };
+function takeIpAllowance(ip, now = Date.now()) {
+  if (now >= globalWindow.endsAt) globalWindow = { endsAt: now + 60 * 60 * 1000, count: 0 };
+  if (globalWindow.count >= GLOBAL_HOURLY_MAX) return { allowed: false, error: 'busy', retryAfter: Math.max(1, Math.ceil((globalWindow.endsAt - now) / 1000)) };
+  // Without a trusted address, every caller would share one bucket; fall back to the global budget only.
+  if (ip === 'unknown') return { allowed: true, commit() { globalWindow.count += 1; } };
+  let usage = IP_USAGE.get(ip);
+  if (!usage || now >= usage.dayEndsAt) usage = { dayEndsAt: now + 24 * 60 * 60 * 1000, dailyCount: 0, requests: [] };
+  usage.requests = usage.requests.filter((time) => now - time < 60 * 1000);
+  IP_USAGE.set(ip, usage);
+  if (usage.requests.length >= IP_MINUTE_MAX) return { allowed: false, error: 'rate_limited', retryAfter: Math.max(1, Math.ceil((usage.requests[0] + 60 * 1000 - now) / 1000)) };
+  if (usage.dailyCount >= IP_DAILY_MAX) return { allowed: false, error: 'daily_limit', retryAfter: Math.max(1, Math.ceil((usage.dayEndsAt - now) / 1000)) };
+  return { allowed: true, commit() { usage.requests.push(now); usage.dailyCount += 1; globalWindow.count += 1; } };
+}
+function pruneIpUsage(now = Date.now()) {
+  if (IP_USAGE.size <= 10000) return;
+  for (const [key, entry] of IP_USAGE) if (now >= entry.dayEndsAt || !entry.requests.length) IP_USAGE.delete(key);
 }
 
 // gemini-2.5-flash has been returning 404 since Sep 2026; the *-latest alias follows Google's current Flash model.
@@ -80,11 +106,21 @@ export async function onRequestPost(context) {
   const key = context.env.GEMINI_API_KEY;
   if (!key) return json({ ok: false, error: 'not_configured' }, 500);
 
+  const declared = Number(context.request.headers.get('content-length') || 0);
+  if (declared > CLIO_MAX_BODY) return json({ ok: false, error: 'too_large' }, 413);
+  const ip = clientIp(context);
+  const ipAllowance = takeIpAllowance(ip);
+  if (!ipAllowance.allowed) return json({ ok: false, error: ipAllowance.error, retryAfter: ipAllowance.retryAfter }, 429);
+
   const caller = await authenticatedCaller(context.request, context.env);
   if (caller.error) return json({ ok: false, error: caller.error }, caller.error === 'server_not_configured' ? 500 : 401);
 
   let body;
-  try { body = await context.request.json(); } catch { return json({ ok: false, error: 'bad_request' }, 400); }
+  try {
+    const raw = await context.request.text();
+    if (raw.length > CLIO_MAX_BODY) return json({ ok: false, error: 'too_large' }, 413);
+    body = JSON.parse(raw);
+  } catch { return json({ ok: false, error: 'bad_request' }, 400); }
   const msgs = Array.isArray(body && body.messages) ? body.messages.slice(-10) : [];
   const invalidImages = msgs.some((m) => Array.isArray(m && m.images) && (m.images.length > 2 || m.images.some((image) => !image || !['image/jpeg', 'image/png', 'image/webp'].includes(image.mimeType) || typeof image.data !== 'string' || image.data.length > 1600000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(image.data))));
   if (invalidImages) return json({ ok: false, error: 'bad_request' }, 400);
@@ -105,6 +141,8 @@ export async function onRequestPost(context) {
 
   const allowance = takeClioAllowance(caller.user.localId);
   if (!allowance.allowed) return json({ ok: false, ...allowance }, 429);
+  ipAllowance.commit();
+  pruneIpUsage();
 
   const ctx = typeof body.ctx === 'string' ? body.ctx.replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 1500) : '';
   if (ctx) {

@@ -8,7 +8,6 @@ async function unlockAdmin() {
     if (!val) return showToast("Enter the password.", "error");
     adminChecking = true;
     const overlay = window.__heroAdminUnlockOverlay;
-    if (overlay) overlay.show(true);
     let unlocked = false;
     const btn = document.getElementById('admin-enter-btn');
     const origLabel = btn ? btn.textContent : '';
@@ -20,18 +19,19 @@ async function unlockAdmin() {
             input.value = '';
             if (!adminToken) { showToast('The login server did not return a steward session token. Check /api/auth and try again.', 'error'); return; }
             unlocked = true;
+            // The desk skeleton appears only once the password is right, so a typo never flashes a loading screen.
+            if (overlay) overlay.show(true);
             if (window.__HERO_SESSION__) {
-                if (overlay) overlay.hide();
+                // The steward panel is served only with the new session cookie: reload, keeping the skeleton up throughout.
                 try { sessionStorage.setItem('mq_returnToAdmin', '1'); } catch (_) {}
-                showToast('Steward session confirmed. Restoring your workspace…', 'success');
-                setTimeout(() => location.reload(), 400);
+                setTimeout(() => location.reload(), 120);
                 return;
             }
-            setTimeout(() => { if (overlay) overlay.hide(true); }, 500);
             onAdminUnlocked();
             const lock = document.getElementById('admin-lock'), panel = document.getElementById('admin-panel');
             if (lock) lock.classList.add('hidden');
             if (panel) panel.classList.remove('hidden');
+            window.dispatchEvent(new Event('hero-admin-ready'));
         } else if (ok === false) { showToast("Incorrect password.", "error"); badInput(input); }
         else showToast(authFailMsg(), "error");
     } finally {

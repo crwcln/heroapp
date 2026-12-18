@@ -84,6 +84,39 @@
         const all = readJson(KEY_DECK, {});
         all[tour] = deck;
         writeJson(KEY_DECK, all);
+        pushDecks();
+    }
+
+    // ---------- Sync through the player profile ----------
+    // Each place keeps whichever copy was reviewed most recently, so two devices merge cleanly.
+    function mergeDecks(local, remote) {
+        const out = {};
+        ['default', 'twoyear', 'custom'].forEach(tour => {
+            const a = (local && local[tour]) || {}, b = (remote && remote[tour]) || {};
+            const merged = { ...a };
+            Object.entries(b).forEach(([key, card]) => {
+                if (!card || typeof card !== 'object') return;
+                if (!merged[key] || Number(card.seen || 0) > Number(merged[key].seen || 0)) merged[key] = card;
+            });
+            if (Object.keys(merged).length) out[tour] = merged;
+        });
+        return out;
+    }
+    let pushTimer = null;
+    function pushDecks() {
+        if (typeof window.heroSaveProfileLodestone !== 'function') return;
+        clearTimeout(pushTimer);
+        pushTimer = setTimeout(() => window.heroSaveProfileLodestone(readJson(KEY_DECK, {})), 1500);
+    }
+    async function pullDecks() {
+        if (typeof window.heroProfileLodestone !== 'function') return;
+        const remote = await window.heroProfileLodestone();
+        if (!remote) return;
+        const local = readJson(KEY_DECK, {});
+        const merged = mergeDecks(local, remote);
+        if (JSON.stringify(merged) !== JSON.stringify(local)) writeJson(KEY_DECK, merged);
+        if (JSON.stringify(merged) !== JSON.stringify(remote)) pushDecks();
+        if (!S && !summary) renderSetup();
     }
     function sourceList(tour) {
         if (tour === 'custom') return typeof customLocations !== 'undefined' && Array.isArray(customLocations) ? customLocations.slice() : [];
@@ -632,6 +665,9 @@
     onViewChange(id => { if (S && id !== 'quiz-view') finish('early', { stay: true }); }, { before: true });
     onViewChange(id => { if (id === 'rapid-cram-view' && !S) render(); });
     window.addEventListener('hero-location-data-ready', () => { if (!S && !summary) renderSetup(); });
+    window.addEventListener('hero-profile-changed', () => pullDecks());
+    window.addEventListener('hero-auth-state', () => setTimeout(pullDecks, 1200));
+    onViewChange(id => { if (id === 'rapid-cram-view' && !S) pullDecks(); });
 
     loadSettings();
     notes = readJson(KEY_NOTES, {});

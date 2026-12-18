@@ -203,6 +203,7 @@ const restoreAdminSession = () => {
         if (typeof switchView === 'function') switchView('editor-view');
         if (typeof setAdminTab === 'function') setAdminTab(sessionStorage.getItem('mq_atab') || 'quiz');
     }
+    window.dispatchEvent(new Event('hero-admin-ready'));
 };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', restoreAdminSession, { once: true });
 else restoreAdminSession();

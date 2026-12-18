@@ -1,6 +1,6 @@
 // edge-functions/api/session.js -> GET /api/session
 // Reports server-validated unlock state. The browser cannot forge these cookies.
-import { json, readCookies, verifyToken } from '../lib/tokens.js';
+import { json, readCookies, verifyToken, sessionMarker } from '../lib/tokens.js';
 
 export async function onRequestGet(context) {
   const cookies = readCookies(context.request);
@@ -16,7 +16,8 @@ export async function onRequestGet(context) {
     ok: true,
     admin: !!admin,
     dev: !!dev,
-    adminToken: admin ? adminToken : null,
-    devToken: dev ? devToken : null,
+    // Expiry-only stand-ins: the signed tokens never leave their HttpOnly cookies.
+    adminToken: admin ? sessionMarker(adminToken) : null,
+    devToken: dev ? sessionMarker(devToken) : null,
   });
 }

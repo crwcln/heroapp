@@ -28,11 +28,19 @@ async function hmacHex(secret, msg) {
   return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+// The signed admin token lives only in the HttpOnly hero_admin cookie; page scripts never see it.
+// A token in the request body is still accepted for older open tabs.
+function adminCookie(request) {
+  const match = (request.headers.get('cookie') || '').match(/(?:^|;\s*)hero_admin=([^;]+)/);
+  if (!match) return null;
+  try { return decodeURIComponent(match[1]); } catch { return null; }
+}
+
 async function validToken(token, secret) {
   if (typeof token !== 'string') return false;
   const [expStr, sig] = token.split('.');
   const exp = Number(expStr);
-  if (!exp || !sig || Date.now() > exp) return false;
+  if (!exp || !sig || Date.now() > exp || exp > Date.now() + 31 * 60 * 1000) return false;
   return safeEqual(sig, await hmacHex(secret, `admin.${exp}`));
 }
 
@@ -56,7 +64,7 @@ export async function onRequestPost(context) {
     return json({ ok: false, error: 'bad_request' }, 400);
   }
 
-  if (!(await validToken(body && body.token, secret))) {
+  if (!((await validToken(adminCookie(context.request), secret) || await validToken(body && body.token, secret)))) {
     return json({ ok: false, error: 'unauthorized' }, 401);
   }
 

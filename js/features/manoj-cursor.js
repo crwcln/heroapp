@@ -1,6 +1,5 @@
-﻿(function () {
+(function () {
     const CURSOR_ASSET = 'media/manoj-head.png';
-    const GLASS_LIBRARY_URL = 'https://cdn.jsdelivr.net/npm/@ybouane/liquidglass@1.0.3/dist/index.js';
     const GLASS_CONFIG = {
         blurAmount: 0.04,
         refraction: 1.1,
@@ -45,13 +44,9 @@
     }
 
     function loadGlassModule() {
-        if (!glassModulePromise) {
-            glassModulePromise = import(GLASS_LIBRARY_URL).catch(error => {
-                glassModulePromise = null;
-                throw error;
-            });
-        }
-        return glassModulePromise;
+        // The glass effect used to import a library from a public CDN at runtime. Hero doesn't load
+        // third-party code from CDNs (supply-chain risk), so the cursor shows without the glass rim.
+        return Promise.reject(new Error('glass effect disabled'));
     }
 
     async function initGlass(generation, element) {
@@ -159,12 +154,12 @@
         const panel = document.getElementById('admin-panel');
         if (!panel || document.getElementById('manoj-cursor-admin')) return;
         const card = document.createElement('section'); card.id = 'manoj-cursor-admin'; card.dataset.atab = 'site';
-        card.className = 'bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-5 mt-6';
+        card.className = 'admin-card bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700';
         if (panel.dataset.active !== 'site') card.classList.add('atab-off');
-        card.innerHTML = '<div class="flex flex-wrap items-start justify-between gap-4"><div><h3 class="font-bold text-lg">Manoj Cursor event</h3><p class="text-sm text-slate-500 mt-1 max-w-xl">Schedule the liquid-glass head cursor for a date. Visitors can also summon it locally by asking Clio “Manoj Cursor”. Add the transparent image at <code>media/manoj-head.png</code>.</p></div><i data-lucide="mouse-pointer-2" class="w-5 h-5 text-indigo-500"></i></div><div class="manoj-cursor-admin-controls"><label for="manoj-cursor-date">Activation date</label><input id="manoj-cursor-date" type="date"><button class="cm-btn go" type="button" id="manoj-cursor-save">Save schedule</button><button class="cm-btn ghost" type="button" id="manoj-cursor-clear">Clear date</button></div><p id="manoj-cursor-status" class="text-xs text-slate-500 mt-3" role="status"></p>';
+        card.innerHTML = '<div class="flex flex-wrap items-start justify-between gap-4"><div><h4>Manoj Cursor event</h4><p class="admin-hint mt-0">Schedule the head cursor for a date. Visitors can also summon it locally by asking Clio “Manoj Cursor”. Add the transparent image at <code>media/manoj-head.png</code>.</p></div></div><div class="manoj-cursor-admin-controls"><label for="manoj-cursor-date">Activation date</label><input id="manoj-cursor-date" type="date"><button class="cm-btn go" type="button" id="manoj-cursor-save">Save schedule</button><button class="cm-btn ghost" type="button" id="manoj-cursor-clear">Clear date</button></div><p id="manoj-cursor-status" class="text-xs text-slate-500 mt-3" role="status"></p>';
         card.querySelector('#manoj-cursor-save').onclick = saveSchedule;
         card.querySelector('#manoj-cursor-clear').onclick = clearSchedule;
-        panel.appendChild(card); if (window.lucide) lucide.createIcons(); updateScheduleUI();
+        (document.getElementById('admin-site-grid') || panel).appendChild(card); if (window.lucide) lucide.createIcons(); updateScheduleUI();
     }
 
     async function saveSchedule() {
