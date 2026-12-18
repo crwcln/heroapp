@@ -100,7 +100,7 @@ body, html { margin: 0; padding: 0; height: 100%; overflow: hidden; background-c
         .is-mobile body.in-quiz #mobile-tabbar { display: none; }
 
         .is-mobile .view-section:not(#quiz-view) { justify-content: flex-start !important; padding: 16px 14px calc(84px + env(safe-area-inset-bottom, 0px)) !important; }
-        .is-mobile .view-section:not(#quiz-view) > .glass-panel { margin-top: auto; margin-bottom: auto; }
+        .is-mobile .view-section:not(#quiz-view) > .glass-panel { margin-top: 0; margin-bottom: auto; }
         .is-mobile .glass-panel.rounded-3xl { padding: 20px; border-radius: 22px; }
         .is-mobile #home-view .glass-panel { padding: 26px 18px; }
         .is-mobile #global-quiz-title { font-size: 2.1rem; line-height: 1.15; }

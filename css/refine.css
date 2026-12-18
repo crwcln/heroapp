@@ -112,3 +112,64 @@ html[data-motion=off] :is(.home-card, .home-card-go, .home-tools button, .home-l
 #confirm-modal .cm-field input { min-height: 40px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink-900); font: 400 0.875rem/1.4 var(--hero-font-ui); }
 #confirm-modal .cm-field input:focus-visible { outline: 2px solid rgba(var(--sec-rgb), .7); outline-offset: 1px; }
 #confirm-modal .cm-icon[hidden] { display: none; }
+
+/* 8. Phones and tablets (from a touch-device audit at 320, 390, 412 and 768px wide) */
+/* Text fields under 16px make iOS zoom the page when tapped. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), textarea, select,
+  .sh-in textarea { font-size: 16px !important; }
+}
+/* Nothing floats over the content: Clio has its own tab, and the visit count is decoration. */
+.is-mobile #visit-counter, .is-mobile #sherpa-fab { display: none !important; }
+/* Tap targets of at least 40-44px. */
+.is-mobile #year-toggle button { min-height: 40px; }
+.is-mobile #theme-btn { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.is-mobile .view-section button.text-xs[data-on-click="switchView:home-view"] { min-height: 44px; display: inline-flex; align-items: center; }
+.is-mobile .st-chip, .is-mobile .home-modes .st-chip { min-height: 44px; }
+.is-mobile .hc-card-cta { min-height: 44px; display: inline-flex; align-items: center; }
+.sw::before, .qtip::before { content: ''; position: absolute; inset: -8px; }
+.qtip { position: relative; }
+@media (pointer: coarse) {
+  .rng { height: 28px; background-clip: content-box; padding: 11px 0; }
+  .rng::-webkit-slider-thumb { width: 26px; height: 26px; }
+  .rng::-moz-range-thumb { width: 22px; height: 22px; }
+  #public-insult-tone { min-height: 32px; }
+}
+/* Settings: colorway swatches fill the row instead of leaving a gap on the right. */
+.is-mobile .st-sec .st-grid:has(.st-card) { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.is-mobile .st-sec .st-grid .st-card { width: auto; }
+/* Clio: sentence-case eyebrow, roomier composer. */
+.sh-eyebrow { font-size: .75rem !important; letter-spacing: 0 !important; text-transform: none; }
+.sh-in textarea { min-height: 48px; }
+
+/* Quiz on phones */
+.is-mobile .quiz-toolbar { flex-wrap: nowrap; gap: 8px; }
+.is-mobile .quiz-toolbar > div:first-child { gap: 10px; min-width: 0; }
+.is-mobile .quiz-toolbar #timer-display { width: auto; }
+.is-mobile .quiz-toolbar button { min-width: 40px; min-height: 40px; }
+@media (max-width: 360px) {
+  .is-mobile .quiz-toolbar { padding: 6px 8px; }
+  .is-mobile .quiz-toolbar > div:nth-child(2) { padding: 6px 8px; gap: 4px; }
+  .is-mobile .quiz-toolbar > div:nth-child(2) svg { display: none; }
+}
+/* With the keyboard up, the score bar steps aside so the answer field and list fit. */
+.is-mobile body.kb-open #quiz-view .quiz-toolbar,
+.is-mobile body.kb-open #quiz-view .leaflet-control-container { display: none; }
+.is-mobile .leaflet-control-zoom a { width: 40px; height: 40px; line-height: 40px; font-size: 20px; }
+/* Map credits: one short line instead of two. */
+.is-mobile .leaflet-control-attribution { max-width: 70vw; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 10px; line-height: 1.6; padding: 0 6px; border-top-left-radius: 6px; }
+/* The aiming crosshair would sit on top of an open answer box. */
+#quiz-view:has(.leaflet-popup) #quiz-crosshair { display: none; }
+.is-mobile .leaflet-popup-close-button { width: 40px !important; height: 40px !important; font-size: 24px !important; line-height: 40px !important; top: 2px !important; right: 2px !important; }
+/* Touch screens that keep the desktop layout (tablets): same comfortable tap sizes. */
+@media (pointer: coarse) {
+  #nav-actions .nav-primary-links :is(button, a) { min-width: 40px; min-height: 40px; justify-content: center; }
+  #year-toggle button { min-height: 40px; }
+  #visit-counter { display: none !important; }
+  #theme-btn { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  .st-chip, .home-modes .st-chip, .hc-card-cta { min-height: 44px; }
+  .hc-card-cta { display: inline-flex; align-items: center; }
+  .view-section button.text-xs[data-on-click="switchView:home-view"] { min-height: 44px; display: inline-flex; align-items: center; }
+  .sh-ib { min-width: 40px; min-height: 40px; }
+  .leaflet-control-zoom a { width: 40px; height: 40px; line-height: 40px; font-size: 20px; }
+}

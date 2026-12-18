@@ -56,7 +56,10 @@ function initMap() {
         searchWrap.className = 'relative';
         
         const input = document.createElement('input');
-        input.type = 'text'; input.placeholder = 'Search...';
+        input.type = 'text'; input.placeholder = 'Type the place name';
+        input.setAttribute('aria-label', 'Place name');
+        input.autocomplete = 'off'; input.spellcheck = false;
+        input.setAttribute('autocapitalize', 'words'); input.setAttribute('autocorrect', 'off'); input.setAttribute('enterkeyhint', 'done');
         input.className = 'w-full p-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm bg-white dark:bg-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500';
         
         const dropdownList = document.createElement('div');
@@ -67,7 +70,7 @@ function initMap() {
         const positionDropdown = () => {
             if (dropdownList.classList.contains('hidden')) return;
             const clip = searchWrap.closest('.leaflet-container') || document.documentElement;
-            const clipRect = clip.getBoundingClientRect();
+            const clipRect = typeof quizVisibleBounds === 'function' && isMobile() ? quizVisibleBounds() : clip.getBoundingClientRect();
             const wrapRect = searchWrap.getBoundingClientRect();
             const below = clipRect.bottom - wrapRect.bottom - 8;
             const above = wrapRect.top - clipRect.top - 8;
