@@ -3,7 +3,7 @@
    (--sec, --brand-*, --line, --field, --bg-base, --ink-*, --hero-font-*). */
 
 /* 1. Ambient decoration: no particles, no drifting glow ------------------ */
-html[data-bg=mesh] #fx-b, html[data-bg=contour] #fx-b { opacity: .3; }
+html[data-bg=contour] #fx-b { opacity: .3; }
 
 /* 2. Shape: one modest radius scale, no lifts, no glow rings ------------- */
 .glass-panel { border-radius: 16px !important; }
