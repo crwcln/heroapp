@@ -75,9 +75,9 @@ function loadLeaderboard() {
         const top = data.slice(0, 50), displayNames = leaderboardDisplayNames(top);
         top.forEach((entry, idx) => {
             const item = document.createElement('div');
-            item.className = `flex justify-between items-center p-4 rounded-2xl border ${idx === 0 ? 'bg-amber-50 dark:bg-amber-900/20 border-amber-200' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'}`;
+            item.className = `flex justify-between items-center p-4 rounded-2xl border ${idx === 0 ? 'bg-white dark:bg-slate-800 border-amber-300 dark:border-amber-400/50' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'}`;
             const mins = String(Math.floor(entry.time / 60)).padStart(2, '0'), secs = String(entry.time % 60).padStart(2, '0');
-            item.innerHTML = `<div class="flex items-center gap-3"><span class="font-bold w-6 text-slate-400">#${idx+1}</span><div class="leaderboard-player-name font-bold text-lg"></div></div><div class="text-right"><div class="font-black text-indigo-600 text-xl font-mono">${Number(entry.score).toLocaleString()} <span class="text-xs">pts</span></div><div class="text-xs text-slate-500">${mins}:${secs}</div></div>`;
+            item.innerHTML = `<div class="flex items-center gap-3"><span class="font-semibold w-6 text-slate-500 dark:text-slate-400 tabular-nums">${idx+1}</span><div class="leaderboard-player-name font-bold text-lg"></div></div><div class="text-right"><div class="font-semibold text-slate-900 dark:text-white text-xl tabular-nums">${Number(entry.score).toLocaleString()} <span class="text-xs font-medium text-slate-500 dark:text-slate-400">pts</span></div><div class="text-xs text-slate-500 dark:text-slate-400 tabular-nums">${mins}:${secs}</div></div>`;
             item.querySelector('.leaderboard-player-name').textContent = displayNames[idx];
             list.appendChild(item);
         });

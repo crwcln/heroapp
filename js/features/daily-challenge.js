@@ -95,12 +95,12 @@
             const displayNames = typeof window.heroLeaderboardDisplayNames === 'function' ? window.heroLeaderboardDisplayNames(top) : top.map(row => row.name || 'Guest');
             top.forEach((row, index) => {
                 const item = document.createElement('div');
-                item.className = `flex justify-between items-center p-4 rounded-2xl border ${index === 0 ? 'bg-amber-50 dark:bg-amber-900/20 border-amber-200' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'}`;
+                item.className = `flex justify-between items-center p-4 rounded-2xl border ${index === 0 ? 'bg-white dark:bg-slate-800 border-amber-300 dark:border-amber-400/50' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'}`;
                 const left = document.createElement('div'); left.className = 'flex items-center gap-3';
                 const rank = document.createElement('span'); rank.className = 'font-bold w-6 text-slate-400'; rank.textContent = `#${index + 1}`;
                 const name = document.createElement('span'); name.className = 'font-bold text-lg'; name.textContent = displayNames[index]; left.append(rank, name);
                 const right = document.createElement('div'); right.className = 'text-right';
-                const score = document.createElement('div'); score.className = 'font-black text-indigo-600 text-xl font-mono'; score.textContent = `${Number(row.score || 0).toLocaleString()} pts`;
+                const score = document.createElement('div'); score.className = 'font-semibold text-slate-900 dark:text-white text-xl tabular-nums'; score.textContent = `${Number(row.score || 0).toLocaleString()} pts`;
                 const time = document.createElement('div'); time.className = 'text-xs text-slate-500'; time.textContent = `${Number(row.time || 0).toLocaleString()} sec`;
                 right.append(score, time); item.append(left, right); list.appendChild(item);
             });

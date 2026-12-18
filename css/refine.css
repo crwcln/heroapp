@@ -1,0 +1,99 @@
+/* refine.css: loaded last. Removes generated-looking decoration while keeping
+   Hero's themes, colorways and font presets. Uses only existing theme tokens
+   (--sec, --brand-*, --line, --field, --bg-base, --ink-*, --hero-font-*). */
+
+/* 1. Ambient decoration: no particles, no drifting glow ------------------ */
+#particles-bg { display: none !important; }
+#fx-a, #fx-b { animation: none !important; translate: 0 0 !important; }
+html[data-bg=mesh] #fx-b, html[data-bg=contour] #fx-b { opacity: .3; }
+
+/* 2. Shape: one modest radius scale, no lifts, no glow rings ------------- */
+.glass-panel { border-radius: 16px !important; }
+:where(.st-card, .st-chip, .daily-challenge-card, .hc-card, .ann-card, .rv-row, .beta-callout) { border-radius: 10px; }
+#home-view > .glass-panel { border-top-width: 1px; border-top-color: var(--line); }
+:where(.st-card, .st-chip, .cm-card, .glass-panel, .home-card, .hc-card, .daily-challenge-card,
+       #leaderboard-list > div, #daily-leaderboard-list > div):hover { transform: none !important; }
+.st-chip.on, .st-card.on, .cs-opt.on { box-shadow: none !important; }
+.daily-challenge-card { border-left-width: 1px; border-color: var(--line); }
+html.dark .daily-challenge-card { border-color: var(--line); }
+
+/* 3. Type: sentence case labels, UI font on every control ---------------- */
+.uppercase { text-transform: none !important; }
+:is(.tracking-wide, .tracking-wider, .tracking-widest).uppercase,
+.uppercase:is(.tracking-wide, .tracking-wider, .tracking-widest) { letter-spacing: 0 !important; }
+:is(.qotd figcaption, .daily-challenge-kicker, .fam-kicker, .fb-label, .st-sec > h3, .tut-tag,
+    .hc-card-kicker, .hc-field, .hc-rich-label, .hc-editor-preview-label) {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+.qotd figcaption { font-family: var(--hero-font-ui); font-size: 13px; font-weight: 500; }
+.st-sec > h3, .fb-label { font-family: var(--hero-font-ui); font-size: 13px; font-weight: 600; }
+:is(label, .st-chip, .cb-wrap, .daily-challenge-kicker, .home-card-meta, .home-tools, .home-links) { font-family: var(--hero-font-ui); }
+.tabular-nums, #global-quiz-count, #custom-quiz-count, #miss-count { font-variant-numeric: tabular-nums; }
+
+.hc-card-kicker { font-family: var(--hero-font-ui); font-size: 12px; font-weight: 600; }
+.brand-word { text-transform: uppercase; }
+#global-quiz-title { text-shadow: none !important; }
+
+/* Nav: active item is a quiet tile, not a glowing capsule */
+#nav-actions .nav-primary-links :is(button, a).nav-active {
+  border-radius: 8px !important;
+  background: rgba(var(--sec-rgb), .12) !important;
+  box-shadow: none !important;
+}
+#nav-actions .nav-primary-links :is(button, a).nav-active svg { filter: none !important; }
+
+/* 4. Home ---------------------------------------------------------------- */
+#home-view .glass-panel > p { color: var(--ink-500); max-width: 36rem; }
+html.dark #home-view .glass-panel > p { color: #b4bfcf; }
+#home-view #tagline { color: var(--ink-900, #172033); }
+html.dark #home-view #tagline { color: #f4f5f8; }
+.qotd { border-left: 2px solid var(--sec); animation: none; }
+
+.home-setup { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; margin: 0 0 20px; }
+.home-modes { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); }
+.home-modes .st-chip { border-color: transparent; background: transparent; min-height: 36px; padding: 0 14px; border-radius: 7px; font-weight: 600; }
+.home-modes .st-chip.on { border-color: var(--sec); background: rgba(var(--sec-rgb), .14); }
+.home-rand { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; cursor: pointer; font-size: 14px; font-weight: 500; }
+
+.home-start { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: left; }
+.home-card {
+  display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 16px 18px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--field); color: inherit;
+  transition: border-color .14s ease, background-color .14s ease;
+}
+.home-card:hover { border-color: rgba(var(--sec-rgb), .6); }
+.home-card:active { transform: scale(.99) !important; }
+.home-card-main { border-color: rgba(var(--sec-rgb), .55); }
+.home-card-icon { width: 22px; height: 22px; flex: none; color: var(--sec); }
+.home-card-text { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; flex: 1; text-align: left; }
+.home-card-title { font-family: var(--hero-font-ui); font-size: 17px; font-weight: 600; line-height: 1.3; }
+.home-card-meta { font-size: 13px; color: var(--ink-500); }
+.home-card-go { width: 18px; height: 18px; flex: none; color: var(--ink-500); transition: transform .14s ease; }
+.home-card:hover .home-card-go { transform: translateX(2px); }
+
+.home-tools, .home-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 8px; }
+.home-tools { margin-top: 16px; }
+.home-links { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+:is(.home-tools, .home-links) button {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px;
+  border-radius: 8px; font-size: 14px; font-weight: 500; color: var(--ink-500);
+  transition: color .14s ease, background-color .14s ease;
+}
+.home-tools button { color: inherit; font-weight: 600; }
+:is(.home-tools, .home-links) button:hover { background: rgba(var(--sec-rgb), .1); color: inherit; }
+:is(.home-tools, .home-links) svg { width: 16px; height: 16px; color: var(--sec); }
+.home-links svg { color: currentColor; }
+#home-custom-cards:not(:empty), #daily-challenge-card { margin-top: 20px; }
+
+@media (max-width: 640px) {
+  .home-start { grid-template-columns: 1fr; }
+  .home-setup { flex-direction: column; gap: 4px; }
+}
+
+/* 5. Motion respects settings ------------------------------------------- */
+html[data-motion=off] :is(.home-card, .home-card-go, .home-tools button, .home-links button) { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.home-card, .home-card-go, .home-tools button, .home-links button) { transition: none; }
+  .home-card:hover .home-card-go { transform: none; }
+}
