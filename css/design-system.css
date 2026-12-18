@@ -258,7 +258,7 @@ html.dark #mobile-tab-indicator { border-color:rgba(var(--sec-rgb),.34); backgro
   animation:mobileMoreArrive .22s cubic-bezier(.2,.8,.2,1) both;
 }
 .mobile-more-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
-.mobile-more-header h2 { margin:0; color:var(--ink-900,#172033); font:600 25px/1.1 var(--hero-font); }
+.mobile-more-header h2 { margin:0; color:var(--ink-900,#172033); font:600 25px/1.1 'EB Garamond',Georgia,serif; }
 html.dark .mobile-more-header h2 { color:#f0e5c2; }
 .mobile-more-header p { margin:4px 0 0; color:var(--ink-500); font-size:12px; }
 .mobile-more-close { display:grid; width:42px; height:42px; flex:0 0 42px; place-items:center; border:1px solid var(--line); border-radius:14px; color:var(--ink-500); background:var(--bg-base); }
@@ -293,9 +293,9 @@ html.dark .mobile-more-header h2 { color:#f0e5c2; }
 .au-orbit { position:absolute; display:block; border:1.5px solid transparent; border-radius:50%; }
 .au-orbit-a { inset:0; border-top-color:var(--sec); border-right-color:rgba(var(--sec-rgb),.3); animation:auOrbit 1.7s linear infinite; }
 .au-orbit-b { inset:8px; border-bottom-color:rgba(var(--brand-rgb),.45); border-left-color:rgba(var(--sec-rgb),.36); border-style:dashed; animation:auOrbit 3s linear infinite reverse; }
-.au-mark { display:grid; width:46px; height:46px; place-items:center; border:1px solid rgba(var(--sec-rgb),.65); border-radius:15px; color:var(--sec); background:rgba(var(--sec-rgb),.09); font:700 30px/1 var(--hero-font); }
+.au-mark { display:grid; width:46px; height:46px; place-items:center; border:1px solid rgba(var(--sec-rgb),.65); border-radius:15px; color:var(--sec); background:rgba(var(--sec-rgb),.09); font:700 30px/1 'EB Garamond',Georgia,serif; }
 .au-eyebrow { margin:0; color:var(--sec); font-size:10px; font-weight:800; letter-spacing:.2em; }
-.au-card h2 { margin:8px 0 7px; color:var(--ink-900,#172033); font:600 28px/1.1 var(--hero-font); letter-spacing:-.015em; }
+.au-card h2 { margin:8px 0 7px; color:var(--ink-900,#172033); font:600 28px/1.1 'EB Garamond',Georgia,serif; letter-spacing:-.015em; }
 html.dark .au-card h2 { color:#f3eee0; }
 .au-note { max-width:300px; margin:0 auto 20px; color:var(--ink-500); font-size:13px; font-weight:500; line-height:1.55; }
 .au-loading-rule { height:3px; overflow:hidden; border-radius:99px; background:rgba(var(--brand-rgb),.16); }
@@ -313,17 +313,17 @@ html.dark .au-card h2 { color:#f3eee0; }
 }
 
 :root {
-  --hero-font-body: var(--hero-font);
-  --hero-font-ui: var(--hero-font);
-  --hero-font-display: var(--hero-font);
+  --hero-font-body: 'Spectral', Georgia, serif;
+  --hero-font-ui: 'DM Sans', system-ui, sans-serif;
+  --hero-font-display: 'EB Garamond', Georgia, serif;
 }
-html[data-font=modern] { --hero-font-body: var(--hero-font); --hero-font-ui: var(--hero-font); --hero-font-display: var(--hero-font); }
-html[data-font=serif] { --hero-font-body: var(--hero-font); --hero-font-ui: var(--hero-font); --hero-font-display: var(--hero-font); }
-html[data-font=mono] { --hero-font-body: var(--hero-mono); --hero-font-ui: var(--hero-mono); --hero-font-display: var(--hero-mono); }
-html[data-font=round] { --hero-font-body: var(--hero-font); --hero-font-ui: var(--hero-font); --hero-font-display: var(--hero-font); }
-html[data-font=grotesk] { --hero-font-body: var(--hero-font); --hero-font-ui: var(--hero-font); --hero-font-display: var(--hero-font); }
-html[data-font=editorial] { --hero-font-body: var(--hero-font); --hero-font-ui: var(--hero-font); --hero-font-display: var(--hero-font); }
-html[data-font=technical] { --hero-font-body: var(--hero-mono); --hero-font-ui: var(--hero-mono); --hero-font-display: var(--hero-mono); }
+html[data-font=modern] { --hero-font-body: 'Spectral', Georgia, serif; --hero-font-ui: 'DM Sans', system-ui, sans-serif; --hero-font-display: 'EB Garamond', Georgia, serif; }
+html[data-font=serif] { --hero-font-body: 'EB Garamond', Georgia, serif; --hero-font-ui: 'EB Garamond', Georgia, serif; --hero-font-display: 'EB Garamond', Georgia, serif; }
+html[data-font=mono] { --hero-font-body: 'JetBrains Mono', monospace; --hero-font-ui: 'JetBrains Mono', monospace; --hero-font-display: 'JetBrains Mono', monospace; }
+html[data-font=round] { --hero-font-body: 'Nunito', sans-serif; --hero-font-ui: 'Nunito', sans-serif; --hero-font-display: 'Nunito', sans-serif; }
+html[data-font=grotesk] { --hero-font-body: 'Manrope', system-ui, sans-serif; --hero-font-ui: 'Manrope', system-ui, sans-serif; --hero-font-display: 'Manrope', system-ui, sans-serif; }
+html[data-font=editorial] { --hero-font-body: 'Lora', Georgia, serif; --hero-font-ui: 'DM Sans', system-ui, sans-serif; --hero-font-display: 'Lora', Georgia, serif; }
+html[data-font=technical] { --hero-font-body: 'IBM Plex Mono', monospace; --hero-font-ui: 'IBM Plex Mono', monospace; --hero-font-display: 'IBM Plex Mono', monospace; }
 html[data-font] body, html[data-font] .font-sans, html[data-font] .font-serif { font-family: var(--hero-font-body); }
 html[data-font] button, html[data-font] input, html[data-font] select, html[data-font] textarea, html[data-font] summary, html[data-font] [role="button"] { font-family: var(--hero-font-ui); }
 html[data-font] h1, html[data-font] h2, html[data-font] h3, html[data-font] h4, html[data-font] #global-quiz-title, html[data-font] .cm-card h3, html[data-font] .ld-name, html[data-font] .an-kpi strong { font-family: var(--hero-font-display); }

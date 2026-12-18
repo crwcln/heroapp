@@ -24,7 +24,7 @@ function beat() {
     if (!db || !userId || !anOK() || document.hidden) return;
     const i = devInfo();
     anPresenceRef = anBase().collection('presence').doc(userId + '__' + anTabId);
-    anPresenceRef.set({ userId, deviceId: window.__heroDeviceId || '', lastSeen: firebase.firestore.FieldValue.serverTimestamp(), device: i.device, os: i.os, browser: i.browser, view: fbCurView, mode: yearMode, theme: 'hero', vw: innerWidth, vh: innerHeight }).catch(() => {});
+    anPresenceRef.set({ userId, deviceId: window.__heroDeviceId || '', lastSeen: firebase.firestore.FieldValue.serverTimestamp(), device: i.device, os: i.os, browser: i.browser, view: fbCurView, mode: yearMode, theme: prefs.theme, vw: innerWidth, vh: innerHeight }).catch(() => {});
 }
 function startAnalytics() {
     if (!anOK() || anBeatTimer) return;

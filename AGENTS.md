@@ -24,14 +24,14 @@ These rules are mandatory whenever you create, refactor, or review frontend code
 | text | `#f7f8f8` |
 | text-muted | `#9297a1` |
 | border | `rgba(255,255,255,0.09)` |
-| accent | `#d4af37` |
-| accent-text | `#08090a` |
+| accent | `#5e6ad2` |
+| accent-text | `#ffffff` |
 | interactive | `#1c1e22` |
 | success | `#4cb782` |
-| warning | `#f2994a` |
+| warning | `#d7a642` |
 | danger | `#eb5757` |
 | info | `#70a5eb` |
-| focus | `#d4af37` |
+| focus | `#5e6ad2` |
 
 - Page color scheme: **dark**.
 - Never invent raw hex, RGB, HSL, or opacity values when a semantic token exists.
@@ -102,12 +102,12 @@ Available weights: regular 400, medium 500, semibold 600, bold 700.
 ## 7. Preset-specific laws
 
 1. Build elevation from adjacent neutral surfaces and one-pixel luminance borders before adding shadow.
-2. Reserve Hero gold for primary actions, current selection, and keyboard focus—not decorative washes. Text on gold uses the dark accent-text token.
+2. Reserve indigo for primary actions, current selection, and keyboard focus—not decorative washes.
 3. Keep product UI compact at 13–16px while preserving 1.45–1.6 body line-height.
 4. Use tabular figures for metrics, timestamps, identifiers, issue counts, and financial values.
 5. Align labels, controls, and values to shared edges on the four-pixel grid.
 6. Prefer 6px and 8px radii; reserve full radii for compact status pills and avatars.
-7. Never introduce neon glows, glass blur, purple or gold gradients, or ambient floating animation.
+7. Never introduce neon glows, glass blur, purple gradients, or ambient floating animation.
 8. Focus rings must remain visible against every dark surface and finish without layout shift.
 9. Use 32–40px control heights and explicit hover, active, disabled, and loading states.
 10. Direct manipulation feedback should complete within 140ms and disappear under reduced motion.
@@ -125,14 +125,14 @@ Use these variables directly or map them once into Tailwind, CSS Modules, styled
   --unslop-color-text: #f7f8f8;
   --unslop-color-text-muted: #9297a1;
   --unslop-color-border: rgba(255,255,255,0.09);
-  --unslop-color-accent: #d4af37;
-  --unslop-color-accent-text: #08090a;
+  --unslop-color-accent: #5e6ad2;
+  --unslop-color-accent-text: #ffffff;
   --unslop-color-interactive: #1c1e22;
   --unslop-color-success: #4cb782;
-  --unslop-color-warning: #f2994a;
+  --unslop-color-warning: #d7a642;
   --unslop-color-danger: #eb5757;
   --unslop-color-info: #70a5eb;
-  --unslop-color-focus: #d4af37;
+  --unslop-color-focus: #5e6ad2;
   --unslop-font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif;
   --unslop-font-display: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif;
   --unslop-font-body: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif;

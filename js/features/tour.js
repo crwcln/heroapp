@@ -9,7 +9,7 @@ const TUT = [
     { view: 'custom-loc-view', sel: '#user-place-name', h: 'Private Charts', p: 'Build a personal study map by searching for places or importing a list of coordinates.', tag: 'MAKE A MAP YOURS' },
     { view: 'announcements-view', sel: '#announcements-view h2', h: 'Stay in the loop', p: 'Find global announcements here. The Chronicle keeps a record of what has changed.', tag: 'NEWS & UPDATES' },
     { view: 'ai-view', sel: '#ai-shell .sh-head', h: 'Meet Clio', p: 'Ask the muse of history for explanations, study help, and memory tricks while you explore.', tag: 'YOUR STUDY COMPANION' },
-    { view: 'settings-view', sel: '#settings-view .st-sec', h: 'Make it yours', p: 'Set ambient music, animations, and the wrong-answer tone in Customs.', tag: 'PERSONALIZE HERO' },
+    { view: 'settings-view', sel: '.st-grid', h: 'Make it yours', p: 'Choose colorways, backgrounds, fonts, and ambient music in Settings and Customs.', tag: 'PERSONALIZE HERO' },
 ];
 let tutI = 0, tutSequence = 0, tutPositionHandler = null, tutKeyHandler = null;
 function tutStart() { tutI = 0; tutShow(); }

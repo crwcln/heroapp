@@ -2,28 +2,38 @@
 const getCookie = n => (document.cookie.split('; ').find(c => c.startsWith(n + '=')) || '').split('=').slice(1).join('=');
 const setCookie = (n, v, days = 365) => { document.cookie = `${n}=${encodeURIComponent(v)}; max-age=${days * 86400}; path=/; Secure; SameSite=Lax`; };
 let consent = getCookie('cairn_consent');
-let prefs = { motion: 'on', cloak: '' };
+let prefs = { theme: 'cairn', bg: 'mesh', font: 'editorial', motion: 'on', cloak: '' };
 if (consent === 'all') { try { Object.assign(prefs, JSON.parse(decodeURIComponent(getCookie('cairn_prefs')))); } catch (e) { /* none saved */ } }
-// Colorways, backgrounds and fonts were retired in the 2026 redesign; old saved values are ignored.
-delete prefs.theme; delete prefs.bg; delete prefs.font;
+const THEME_APPEARANCE = { ledger: true, folio: false };
 function applyPrefs() {
     const h = document.documentElement;
-    h.dataset.motion = prefs.motion;
+    h.dataset.theme = prefs.theme; h.dataset.bg = prefs.bg; h.dataset.font = prefs.font; h.dataset.motion = prefs.motion;
+    if (Object.prototype.hasOwnProperty.call(THEME_APPEARANCE, prefs.theme) && typeof setThemeAppearance === 'function') setThemeAppearance(THEME_APPEARANCE[prefs.theme]);
     window.__cloakTitle = prefs.cloak.trim();
+    document.querySelectorAll('[data-theme].st-card, [data-bg], [data-font]').forEach(b => { const k = b.dataset.theme ? 'theme' : b.dataset.bg ? 'bg' : 'font'; b.classList.toggle('on', prefs[k] === (b.dataset.theme || b.dataset.bg || b.dataset.font)); });
     document.getElementById('sw-motion').classList.toggle('on', prefs.motion === 'on');
     document.getElementById('cloak-title').value = prefs.cloak;
     syncFaviconToTheme();
 }
 
-// ================= FAVICON =================
-// One fixed mark: Hero gold "H" on the obsidian surface.
+// ================= FAVICON FOLLOWS THEME =================
+// Redraws the tab icon in the currently-selected colorway's brand/accent colors instead of a
+// single color baked in at build time, so switching themes updates the browser tab too.
+let faviconRaf = 0;
 function syncFaviconToTheme() {
-    const svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='4' y='4' width='56' height='56' rx='12' fill='#161719' stroke='#d4af37' stroke-width='2'/><text x='32' y='34' text-anchor='middle' dominant-baseline='central' font-family='Inter,Segoe UI,system-ui,sans-serif' font-weight='600' font-size='30' fill='#d4af37'>H</text></svg>";
-    const href = 'data:image/svg+xml,' + encodeURIComponent(svg);
-    document.querySelectorAll('link[rel="icon"][type="image/svg+xml"]').forEach(l => { l.href = href; });
-    const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = '#08090a';
+    cancelAnimationFrame(faviconRaf);
+    faviconRaf = requestAnimationFrame(() => {
+        const cs = getComputedStyle(document.documentElement);
+        const brand = cs.getPropertyValue('--brand-600').trim() || '#1e3a6e';
+        const sec = cs.getPropertyValue('--sec').trim() || '#d4af37';
+        const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='4' y='4' width='56' height='56' rx='14' fill='${brand}' stroke='${sec}' stroke-width='1.6'/><text x='32' y='34' text-anchor='middle' dominant-baseline='central' font-family='Georgia,serif' font-weight='700' font-size='30' fill='${sec}'>H</text></svg>`;
+        const href = 'data:image/svg+xml,' + encodeURIComponent(svg);
+        document.querySelectorAll('link[rel="icon"][type="image/svg+xml"]').forEach(l => { l.href = href; });
+        const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = brand;
+    });
 }
 function setPref(k, v) {
+    if (k === 'theme' && Object.prototype.hasOwnProperty.call(THEME_APPEARANCE, v) && typeof setThemeAppearance === 'function') setThemeAppearance(THEME_APPEARANCE[v]);
     prefs[k] = v; applyPrefs();
     if (consent === 'all') setCookie('cairn_prefs', JSON.stringify(prefs));
     if (k !== 'cloak' && k !== 'vol') showToast(k === 'motion' ? (v === 'on' ? 'Animations on' : 'Animations off') : 'So it is written', 'success');

@@ -131,7 +131,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
 function initVanillaParticles() {
     const canvas = document.getElementById('particles-bg');
-    if (!canvas) return; // starfield retired in the 2026 redesign
     const ctx = canvas.getContext('2d');
     let particles = [];
     const resize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; };

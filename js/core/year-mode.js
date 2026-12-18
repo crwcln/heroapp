@@ -92,7 +92,7 @@ function applyMode(animate = false) {
     currentGlobalMessage = s.msg;
 
     animateYearTitle(document.getElementById('global-quiz-title'), s.title, animate);
-    rollYearNumber(document.getElementById('global-quiz-count'), s.locs.length, s.locs.length === 1 ? ' location' : ' locations', animate);
+    rollYearNumber(document.getElementById('global-quiz-count'), s.locs.length, ' locations', animate);
     const homePanel = document.querySelector('#home-view > .glass-panel');
     if (homePanel) homePanel.dataset.yearMode = yearMode;
     const adminTitle = document.getElementById('admin-quiz-title'), adminMsg = document.getElementById('admin-global-msg'), setupTitle = document.getElementById('admin-setup-title');
