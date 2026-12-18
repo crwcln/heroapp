@@ -9,7 +9,7 @@ const heroBoot = (() => {
     const reveals = cover ? [...cover.querySelectorAll('.ld-reveal')] : [];
     const stops = cover ? [...cover.querySelectorAll('.ld-stop')] : [];
     const ship = cover ? cover.querySelector('.ld-ship') : null;
-    const steps = { start: [0, 'Opening the atlas'], scripts: [1, 'Charting the places'], places: [2, 'Checking your seal'], auth: [3, 'Ready'] };
+    const steps = { start: [0, 'Unrolling The Histories'], scripts: [1, 'Charting the places'], places: [2, 'Checking your seal'], auth: [3, 'Ready'] };
     const lengths = legs.map(leg => { try { return leg.getTotalLength(); } catch (_) { return 0; } });
     const reduced = () => document.documentElement.dataset.motion === 'off' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     // The coastline draws first; the ship sets sail once it has mostly appeared.

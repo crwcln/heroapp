@@ -8,6 +8,7 @@ h1, h2, h3, #global-quiz-title, .cm-card h3 { font-family: 'EB Garamond', Georgi
 #leaderboard-list > div:nth-child(1) { box-shadow: inset 5px 0 0 #c9a227, 0 10px 28px -14px rgba(201,162,39,.5); }
 #leaderboard-list > div:nth-child(2) { box-shadow: inset 5px 0 0 #9ca3af; } #leaderboard-list > div:nth-child(3) { box-shadow: inset 5px 0 0 #a8692a; }
 .qotd { margin: 0 auto 22px; max-width: 520px; padding: 4px 18px; border-left: 3px solid var(--brand-500); text-align: left; animation: fadeUp .2s ease-out both; }
+.qotd-unit { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ink-500); opacity: .85; }
 .qotd blockquote { font-family: 'Spectral', Georgia, serif; font-style: italic; font-size: 17px; line-height: 1.45; color: inherit; }
 .qotd figcaption { margin-top: 6px; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-500); }
 .qtip { position: relative; display: inline-flex; cursor: help; outline: none; } .qtip svg { width: 16px; height: 16px; }

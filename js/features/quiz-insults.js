@@ -23,7 +23,17 @@
             'You are the reason hints have a union.',
             'Congratulations, you found a new way to be geographically illegal.',
             'Sweetie, that pin was nowhere near the plot.',
-            'Your brain just returned to sender.'
+            'Your brain just returned to sender.',
+            'That thesis is not historically defensible.',
+            'Ibn Battuta walked 75,000 miles and never once ended up there.',
+            'Zheng He crossed the Indian Ocean with better aim than that.',
+            'The Mongols conquered less ground than that guess just missed by.',
+            'Source it, contextualize it, then try again. HIPP before you click.',
+            'Even the Columbian Exchange did not move things that far.',
+            'Herodotus made things up too, but he at least got the continent right.',
+            'That answer reads like a DBQ written at 2 a.m.',
+            'Somewhere, a College Board grader just lost a point for you.',
+            'Your causation argument just collapsed.'
         ]
     };
     const LAST = { snarky: -1 };

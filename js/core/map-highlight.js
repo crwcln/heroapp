@@ -159,7 +159,7 @@ hlLoad();
 const rowOut = (sel, idx) => new Promise(res => { const r = document.querySelectorAll(sel + ' > div')[idx]; if (!r) return res(); r.classList.add('row-out'); setTimeout(res, 260); });
 
 // quote of the day on the home page
-(function () { const q = quoteOfDay(); document.getElementById('qotd-t').textContent = '\u201c' + q.t + '\u201d'; document.getElementById('qotd-a').textContent = q.a; })();
+(function () { const q = quoteOfDay(); document.getElementById('qotd-t').textContent = '\u201c' + q.t + '\u201d'; const cap = document.getElementById('qotd-a'); cap.textContent = q.a; const unit = quoteUnit(q); if (unit) { const u = document.createElement('span'); u.className = 'qotd-unit'; u.textContent = unit; cap.append(u); } })();
 // background layers (real elements so moving them never restyles the page) + no particle loop
 const fxA = document.createElement('div'), fxB = document.createElement('div'); fxA.id = 'fx-a'; fxB.id = 'fx-b'; document.body.prepend(fxB, fxA);
 const fxMove = (x, y) => { fxA.style.translate = `${-x * 22}px ${-y * 22}px`; fxB.style.translate = `${x * 60}px ${y * 60}px`; };
