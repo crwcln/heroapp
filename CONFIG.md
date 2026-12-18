@@ -82,9 +82,3 @@ Legacy leaderboards included player names, so those old collections are now stew
 - `firestore.rules` defines database permissions and must be published to the active Firebase project.
 - `scripts/bump-version.js` and `npm run release:patch|minor|major` update the site and package versions.
 - Run `npm run setup:git-hooks` once per clone to prefix VS Code/Git commit subjects with the version in `js/00-site-config.js`.
-
-## Liquid Glass
-
-`SITE.features.liquidGlass` in `js/00-site-config.js` turns the site-wide refracting glass on or off (`true`/`false`). Tuning lives in `SITE.glass` (`rimWidth`, `bend`, `dispersion`, `zoom`, `highlight`, `veil` (soft tint under the glass for readability), `style`: `'soft'` (default, glow plus faint lines), `'contour'` (clearer lines) or `'glow'` (blobs only), and an optional same-origin `image` to refract instead). The code is `js/33-liquid-glass.js`; `HeroLiquidGlass.start()` / `.stop()` switch it at runtime.
-
-What becomes glass (up to 48 visible elements at once): the nav and tab bar, panels, cards, dialogs, dropdown menus, buttons and chips that have a fill or border, inputs, textareas, selects and range sliders. Coloured buttons keep a tint of their colour. On the quiz map (opaque DOM) the toolbar uses CSS glass instead: SVG refraction in Chromium browsers, frosted blur elsewhere. Not glassed: checkboxes, radios, plain text links, and the operating system's own `<select>` popup list.
