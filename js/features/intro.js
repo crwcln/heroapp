@@ -79,9 +79,9 @@ function showWelcomeCard() {
     overlay.id = 'hero-welcome'; overlay.className = 'hero-welcome-backdrop';
     overlay.innerHTML = `<section class="hero-welcome-card glass-panel" role="dialog" aria-modal="true" aria-labelledby="hero-welcome-title" aria-describedby="hero-welcome-intro">
         <button type="button" class="hero-welcome-close" aria-label="Close welcome">&times;</button>
-        <div class="hero-welcome-kicker">WELCOME TO HERO</div>
+        <div class="hero-welcome-kicker">Welcome to Hero</div>
         <h2 id="hero-welcome-title">A better way to make places stick.</h2>
-        <p id="hero-welcome-intro" class="hero-welcome-intro">The original Map Quiz Pro was a simple map quiz. Hero builds on it with more ways to explore, practice, and remember the places that matter.</p>
+        <p id="hero-welcome-intro" class="hero-welcome-intro">Learn where history happened: quiz yourself on the map, review what you miss, and climb the class leaderboard.</p>
         <div class="hero-welcome-features">
           <article><i data-lucide="map-pin"></i><div><h3>Explore the map</h3><p>Name places or find them on the map. Countries, regions, rivers, seas, and historical empires can light up as you learn.</p></div></article>
           <article><i data-lucide="repeat-2"></i><div><h3>Practice that adapts</h3><p>Choose a one-year or two-year tour, try the shared Daily Challenge, and revisit places you have missed. Hints can help you get unstuck for a score cost.</p></div></article>
@@ -115,9 +115,11 @@ function introPlay(options = {}) {
     window.dispatchEvent(new CustomEvent('hero-intro-state', { detail: { playing: true } }));
     const el = document.createElement('div'); el.id = 'intro';
     el.innerHTML = '<div class="in-stage"></div><div class="in-cap"></div><div class="in-white"></div>';
-    const skip = document.createElement('button'); skip.type = 'button'; skip.className = 'in-skip'; skip.setAttribute('aria-label', 'Hold to skip intro'); skip.innerHTML = '<span>Hold to skip</span>'; skip.style.setProperty('--hold', '0');
+    const skip = document.createElement('button'); skip.type = 'button'; skip.className = 'in-skip'; skip.innerHTML = '<span>Skip intro</span>'; skip.style.setProperty('--hold', '0');
     document.body.appendChild(el);
     el.appendChild(skip);
+    // One tap skips. Holding to skip made students who had already seen the film wait on it.
+    skip.addEventListener('click', () => { if (!el.dataset.ending) introEnd(welcomeAfter); });
     const holdStart = () => {
         if (el.dataset.ending || skip.disabled || skip.dataset.holding === '1') return;
         skip.dataset.holding = '1';
@@ -141,7 +143,6 @@ function introPlay(options = {}) {
         introHoldRaf = requestAnimationFrame(tick);
     };
     const holdStop = () => introHoldStop(skip);
-    skip.addEventListener('pointerdown', (event) => { if (event.button !== 0) return; try { skip.setPointerCapture(event.pointerId); } catch {} holdStart(); });
     skip.addEventListener('pointerup', holdStop);
     skip.addEventListener('pointercancel', holdStop);
     skip.addEventListener('pointerleave', holdStop);
@@ -149,8 +150,6 @@ function introPlay(options = {}) {
     skip.addEventListener('contextmenu', (event) => event.preventDefault());
     skip.addEventListener('selectstart', (event) => event.preventDefault());
     skip.addEventListener('touchmove', (event) => { if (skip.dataset.holding === '1') event.preventDefault(); }, { passive: false });
-    skip.addEventListener('keydown', (event) => { if ((event.key === 'Enter' || event.key === ' ') && !event.repeat) { event.preventDefault(); event.stopPropagation(); holdStart(); } });
-    skip.addEventListener('keyup', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); holdStop(); } });
     skip.addEventListener('blur', holdStop);
     let typed = '';
     introSecretKeyHandler = event => {

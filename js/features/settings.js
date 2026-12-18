@@ -45,7 +45,14 @@ function setConsent(v) {
     document.getElementById('cookie-banner').classList.remove('show'); document.body.classList.remove('cookie-open'); setTimeout(() => window.tutMaybe && tutMaybe(), 700);
 }
 applyPrefs();
-setTimeout(() => { if (!consent) { document.getElementById('cookie-banner').classList.add('show'); document.body.classList.add('cookie-open'); } }, 2200);
+// Ask about cookies only once nothing else is on screen: not over the intro film or the welcome card.
+(function showCookieBannerWhenClear(delay) {
+    setTimeout(() => {
+        if (consent) return;
+        if (document.getElementById('intro') || document.getElementById('hero-welcome') || document.documentElement.classList.contains('intro-first')) return showCookieBannerWhenClear(1000);
+        document.getElementById('cookie-banner').classList.add('show'); document.body.classList.add('cookie-open');
+    }, delay);
+})(2200);
 if (consent === 'all') {
     const last = Number(decodeURIComponent(getCookie('cairn_last'))), days = Math.floor((Date.now() - last) / 864e5);
     if (last && days >= 1) setTimeout(() => showToast(`Welcome back! Last visit was ${days} day${days > 1 ? 's' : ''} ago.`, 'info'), 3000);

@@ -166,7 +166,7 @@ button:not(:disabled):active, a:active, summary:active, [role="button"]:active, 
 :where(input, select, textarea) { transition: border-color .18s ease, box-shadow .2s ease, background-color .18s ease; }
 :where(input, select, textarea):focus { border-color: var(--brand-500); box-shadow: 0 0 0 3px rgba(var(--brand-rgb),.16); }
 :where(.st-card, .st-chip, .cm-card, .glass-panel, .nav-more-menu button) { transition: transform .2s cubic-bezier(.2,.8,.2,1), border-color .2s ease, box-shadow .2s ease, background-color .2s ease; }
-.st-card:hover, .st-chip:hover, .cm-card:hover { transform: translateY(-2px); }
+.st-card:hover, .st-chip:hover, .cm-card:hover { border-color: rgba(var(--sec-rgb), .55); }
 .nav-more[open] .nav-more-menu { animation: menuArrive .18s cubic-bezier(.2,.8,.2,1) both; transform-origin: top right; }
 .sw, .sw::after { transition: background-color .2s ease, transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .2s ease; }
 @keyframes menuArrive { from { opacity: 0; transform: translateY(-5px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }

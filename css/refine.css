@@ -120,7 +120,7 @@ html[data-motion=off] :is(.home-card, .home-card-go, .home-tools button, .home-l
   .sh-in textarea { font-size: 16px !important; }
 }
 /* Nothing floats over the content: Clio has its own tab, and the visit count is decoration. */
-.is-mobile #visit-counter, .is-mobile #sherpa-fab { display: none !important; }
+.is-mobile #sherpa-fab { display: none !important; }
 /* Tap targets of at least 40-44px. */
 .is-mobile #year-toggle button { min-height: 40px; }
 .is-mobile #theme-btn { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
@@ -136,8 +136,9 @@ html[data-motion=off] :is(.home-card, .home-card-go, .home-tools button, .home-l
   #public-insult-tone { min-height: 32px; }
 }
 /* Settings: colorway swatches fill the row instead of leaving a gap on the right. */
-.is-mobile .st-sec .st-grid:has(.st-card) { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
-.is-mobile .st-sec .st-grid .st-card { width: auto; }
+.is-mobile .st-sec .st-grid:has(.st-card) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.is-mobile .st-sec .st-grid .st-card { width: auto; min-width: 0; padding: 8px; font-size: 12px; line-height: 1.25; }
+.is-mobile .st-sec .st-grid .st-card i { height: 28px; margin-bottom: 6px; }
 /* Clio: sentence-case eyebrow, roomier composer. */
 .sh-eyebrow { font-size: .75rem !important; letter-spacing: 0 !important; text-transform: none; }
 .sh-in textarea { min-height: 48px; }
@@ -165,7 +166,6 @@ html[data-motion=off] :is(.home-card, .home-card-go, .home-tools button, .home-l
 @media (pointer: coarse) {
   #nav-actions .nav-primary-links :is(button, a) { min-width: 40px; min-height: 40px; justify-content: center; }
   #year-toggle button { min-height: 40px; }
-  #visit-counter { display: none !important; }
   #theme-btn { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
   .st-chip, .home-modes .st-chip, .hc-card-cta { min-height: 44px; }
   .hc-card-cta { display: inline-flex; align-items: center; }
@@ -173,3 +173,7 @@ html[data-motion=off] :is(.home-card, .home-card-go, .home-tools button, .home-l
   .sh-ib { min-width: 40px; min-height: 40px; }
   .leaflet-control-zoom a { width: 40px; height: 40px; line-height: 40px; font-size: 20px; }
 }
+
+/* Back links: a full-size tap target without changing how the link looks. */
+.view-section button[data-on-click="switchView:home-view"].text-xs { min-height:40px; padding:8px 10px 8px 0; margin-top:-8px; margin-bottom:8px; }
+#announcements-view h2 > svg, #announcements-view h2 > i { color:var(--sec); }

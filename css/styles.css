@@ -136,7 +136,7 @@ body, html { margin: 0; padding: 0; height: 100%; overflow: hidden; background-c
 
         .is-mobile #toast-container { left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); align-items: stretch; }
         .is-mobile #global-msg-minimized { left: 12px; right: auto; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
-        .is-mobile #visit-counter { bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+
         .is-mobile body.in-quiz #toast-container { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
         @media (max-width: 640px) {
             .is-mobile #mobile-tabbar button span { display: inline; white-space: nowrap; }
@@ -450,7 +450,7 @@ html[data-theme=graphite]{--i50:246 247 248;--i100:232 234 238;--i200:208 213 22
         .an-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
         .an-kpi { padding: 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--field); transition:transform .22s,border-color .22s,box-shadow .22s; animation:rowIn .36s cubic-bezier(.2,.8,.2,1) both; }
         .an-kpi:hover { transform:translateY(-2px); border-color:rgba(var(--brand-rgb),.4); box-shadow:0 12px 26px -22px rgba(0,0,0,.5); }
-        .an-kpi small { display: flex; align-items: center; gap: 8px; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-500); }
+        .an-kpi small { display: flex; align-items: center; gap: 8px; font-family: var(--hero-font-ui); font-size: 12px; font-weight: 600; color: var(--ink-500); }
         .an-kpi strong { display: block; font-family: 'EB Garamond', Georgia, serif; font-size: 30px; font-weight: 600; margin-top: 6px; font-variant-numeric: tabular-nums; }
         .an-dot { width: 9px; height: 9px; border-radius: 50%; background: #10b981; animation: solvedPulse 1.6s ease-out infinite; }
         .an-box { padding: 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--field); transition: border-color .2s, box-shadow .2s, transform .25s; }

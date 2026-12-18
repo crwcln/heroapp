@@ -44,6 +44,8 @@ if (buildMeta.test(html)) {
 pages.set(htmlPaths[0], html);
 
 for (const [htmlPath, page] of pages) await writeFile(htmlPath, page);
+// A tiny file open tabs poll to learn about a new release, instead of downloading the whole page.
+await writeFile(new URL('../build.json', import.meta.url), JSON.stringify({ build: buildId }) + '\n');
 
 // EdgeOne can serve the page from its cache without the middleware's rewrites, so per-request nonces
 // never reach the HTML. Allow the page's own inline scripts by content hash instead.

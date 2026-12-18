@@ -6,6 +6,8 @@ function showToast(message, type = 'info') {
     const dur = type === 'error' ? 5000 : 3500;
     const container = document.getElementById('toast-container');
     while (container.children.length >= 4) container.firstElementChild.remove();
+    // The same message twice in a row adds nothing: keep the one already showing.
+    if ([...container.children].some(t => !t.classList.contains('out') && t.querySelector('.toast-msg')?.textContent === message)) return;
 
     const el = document.createElement('div');
     el.className = 'toast';

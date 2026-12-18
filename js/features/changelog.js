@@ -7,7 +7,7 @@ const clSorted = () => [...clEntries].sort((a, b) => (b.date || '').localeCompar
 // Bundled release notes keep the Chronicle useful for a fresh project too. When a
 // steward has already published the same version, merge in any missing major notes.
 const clBundledEntries = [
-    { id: 'hero-release-1.5.2.0', version: '1.5.2.0', date: '2026-12-18', notes: 'Added: Lodestone™ spaced review, replacing Rapid Cram\nAdded: A round summary that lists what to review next\nAdded: Scores saved offline and sent when you reconnect\nAdded: Lodestone progress that follows your profile to other devices\nChanged: A wrong answer now shows the right place after two tries\nChanged: Name the Place suggestions start after two letters and wait for Check\nChanged: Quitting a round now asks first\nChanged: Reorganized the steward panel and smoothed its sign-in\nChanged: A new route-map loading screen\nFixed: Announcements and update notes no longer open on top of each other\nFixed: Stronger protection against spam and abuse\nRemoved: The vulgar and extreme insult tones' },
+    { id: 'hero-release-1.5.2.0', version: '1.5.2.0', date: '2026-12-18', notes: 'Added: Lodestone™ spaced review, replacing Rapid Cram\nAdded: A round summary that lists what to review next\nAdded: Scores saved offline and sent when you reconnect\nAdded: Lodestone progress that follows your profile to other devices\nChanged: A wrong answer now shows the right place after two tries\nChanged: Name the Place suggestions start after two letters and wait for Check\nChanged: Quitting a round now asks first\nChanged: Reorganized the steward panel and smoothed its sign-in\nChanged: A new route-map loading screen\nFixed: Announcements and update notes no longer open on top of each other\nFixed: Stronger protection against spam and abuse\nChanged: The intro film skips with one tap\nChanged: Update checks are lighter and never interrupt a round\nFixed: Steward sign-in after the security update\nFixed: First-time visitors see one welcome step at a time\nFixed: The visit counter no longer covers buttons\nRemoved: The vulgar and extreme insult tones' },
     { id: 'hero-release-1.4.7.6', version: '1.4.7.6', date: '2026-11-22', notes: 'Added: Animated tour changes with rolling titles and counters\nChanged: Resized the home panel as tours change' },
     { id: 'hero-release-1.4.7.5', version: '1.4.7.5', date: '2026-11-22', notes: 'Added: A site FAQ and more helpful answers from Clio\nAdded: Skeleton loading for standings and updates\nChanged: Made page changes smoother and quicker\nFixed: Kept the site working when ambient audio cannot start' },
     { id: 'hero-release-1.4.7.4', version: '1.4.7.4', date: '2026-11-20', notes: 'Changed: Improved historical empire boundary matching\nAdded: Gold ripples when a map border appears' },
@@ -202,7 +202,16 @@ function maybeShowChangelogPopup() {
     if (clChecked || !latest) return;
     if (siteDev && !devUnlocked()) return;
     clChecked = true;
-    if (localStorage.getItem('mq_lastSeenChangelog') === latest.id) return;
+    const lastSeen = localStorage.getItem('mq_lastSeenChangelog');
+    // Someone who has never been here has nothing to catch up on: start them at the current release.
+    if (!lastSeen || document.documentElement.classList.contains('intro-first') || document.getElementById('intro') || document.getElementById('hero-welcome')) {
+        if (!lastSeen) localStorage.setItem('mq_lastSeenChangelog', latest.id);
+        return;
+    }
+    if (lastSeen === latest.id) return;
+    // Don't cover a round in progress or the steward's desk.
+    const view = document.querySelector('.view-section:not(.hidden)');
+    if (view && ['quiz-view', 'editor-view', 'rapid-cram-view'].includes(view.id)) return;
     // One popup per visit: if an announcement already opened, the changelog shows next visit.
     if (window.__heroPopupShown) return;
     window.__heroPopupShown = 'changelog';
