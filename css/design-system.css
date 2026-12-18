@@ -326,31 +326,38 @@ html.dark .mobile-more-header h2 { color:#f0e5c2; }
 @media(prefers-reduced-motion:reduce) { .mobile-more-card { animation:none; } }
 @media(max-width:350px) { html.is-mobile #mobile-tabbar > button span { font-size:8px; } .mobile-more-card { padding-left:14px; padding-right:14px; } .mobile-more-list { gap:6px; } .mobile-more-list button { gap:7px; padding:8px; font-size:11px; } }
 
-/* Steward sign-in: a skeleton of the desk that fades into the real panel. Sits under the top nav. */
-#admin-unlock-overlay { position:fixed; inset:72px 0 0; z-index:19; display:none; overflow:hidden; padding:24px; background:var(--bg-base); opacity:1; transition:opacity 220ms cubic-bezier(.2,0,0,1); }
-#admin-unlock-overlay.show, html.au-pending #admin-unlock-overlay { display:block; }
+/* Steward sign-in loader: a ledger that fills as sign-in steps finish, then takes the steward's seal. */
+#admin-unlock-overlay { position:fixed; inset:0; z-index:2147483200; display:none; place-items:center; padding:24px; background:var(--bg-base); opacity:1; transition:opacity 240ms cubic-bezier(.2,0,0,1); }
+#admin-unlock-overlay.show, html.au-pending #admin-unlock-overlay { display:grid; }
 #admin-unlock-overlay.done { opacity:0; pointer-events:none; }
 html.au-pending #site-cover { display:none !important; }
-.au-desk { max-width:72rem; margin:0 auto; padding:32px; border:1px solid var(--line); border-radius:24px; background:var(--field); }
-.au-head { padding-bottom:18px; border-bottom:1px solid var(--line); }
-.au-title { font-family:var(--hero-font-display); font-size:clamp(1.5rem,2.6vw,2rem); font-weight:700; line-height:1.15; color:var(--brand-700); }
-html.dark .au-title { color:#f3f5fb; }
-.au-note { margin-top:4px; font-size:14px; color:var(--ink-500); }
-.au-progress { height:2px; margin:-1px 0 20px; overflow:hidden; background:transparent; }
-.au-progress i { display:block; height:100%; background:var(--sec); transform:scaleX(.08); transform-origin:left; transition:transform 600ms cubic-bezier(.2,0,0,1); }
-.au-tabs { display:flex; gap:8px; margin-bottom:24px; padding:4px; border:1px solid var(--line); border-radius:17px; overflow:hidden; }
-.au-tabs span { flex:0 0 96px; height:40px; border-radius:12px; background:rgba(var(--brand-rgb),.06); }
-.au-tabs span:first-child { background:rgba(var(--sec-rgb),.17); }
-.au-cols { display:grid; gap:20px; grid-template-columns:minmax(0,1fr); }
-.au-col { display:grid; gap:20px; align-content:start; }
-.au-block { display:block; height:150px; border:1px solid var(--line); border-radius:16px; background:rgba(var(--brand-rgb),.035); }
-.au-block.au-short { height:110px; }
-.au-block.au-tall { height:420px; }
-@media (min-width:1024px) { .au-cols { grid-template-columns:1fr 1fr; } }
-@media (min-width:640px) { #admin-unlock-overlay { padding:48px; } }
-@media (max-width:640px) { .au-desk { padding:20px; } .au-tabs span { flex-basis:72px; } .au-cols .au-col:last-child { display:none; } }
-@media (prefers-reduced-motion: reduce) { #admin-unlock-overlay, .au-progress i { transition:none; } }
-html[data-motion="off"] #admin-unlock-overlay, html[data-motion="off"] .au-progress i { transition:none; }
+.al { display:grid; justify-items:center; text-align:center; }
+.al-book { width:min(300px,72vw); height:auto; overflow:visible; }
+.al-book path { fill:none; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:1; }
+.al-book .al-cover { stroke:var(--brand-600); stroke-width:2.2; fill:rgba(var(--brand-rgb),.05); stroke-dashoffset:1; }
+.al-spine { stroke:var(--brand-600); stroke-width:1.4; opacity:.6; stroke-dashoffset:1; }
+#admin-unlock-overlay.show .al-cover { animation:alDraw 520ms cubic-bezier(.4,0,.2,1) forwards; }
+#admin-unlock-overlay.show .al-spine { animation:alDraw 300ms cubic-bezier(.4,0,.2,1) 260ms forwards; }
+.al-line { stroke:var(--ink-500); stroke-width:1.6; opacity:.55; stroke-dashoffset:1; transition:stroke-dashoffset 240ms cubic-bezier(.2,0,0,1); }
+.al-line.on { stroke-dashoffset:0; }
+.al-seal { opacity:0; transform-box:fill-box; transform-origin:center; transform:scale(1.35); }
+.al-seal circle { fill:var(--sec); }
+.al-seal text { fill:var(--brand-700); font:700 18px 'EB Garamond',Georgia,serif; }
+#admin-unlock-overlay.sealed .al-seal { animation:alSeal 220ms cubic-bezier(.3,0,.2,1) forwards; }
+.al-title { margin-top:22px; font-family:var(--hero-font-display); font-size:clamp(1.5rem,3vw,1.9rem); font-weight:700; line-height:1.15; color:var(--brand-700); }
+.al-status { margin-top:6px; min-height:1.5em; font-family:var(--hero-font-ui); font-size:14px; color:var(--ink-500); }
+html.dark .al-cover, html.dark .al-spine { stroke:#c9d4ee; }
+html.dark .al-title { color:#f3f5fb; }
+@keyframes alDraw { to { stroke-dashoffset:0; } }
+@keyframes alSeal { 0% { opacity:0; transform:scale(1.35); } 70% { opacity:1; transform:scale(.94); } 100% { opacity:1; transform:scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  #admin-unlock-overlay, .al-line { transition:none; }
+  #admin-unlock-overlay.show .al-cover, #admin-unlock-overlay.show .al-spine { animation:none; stroke-dashoffset:0; }
+  #admin-unlock-overlay.sealed .al-seal { animation:none; opacity:1; transform:none; }
+}
+html[data-motion="off"] #admin-unlock-overlay, html[data-motion="off"] .al-line { transition:none; }
+html[data-motion="off"] #admin-unlock-overlay.show .al-cover, html[data-motion="off"] #admin-unlock-overlay.show .al-spine { animation:none; stroke-dashoffset:0; }
+html[data-motion="off"] #admin-unlock-overlay.sealed .al-seal { animation:none; opacity:1; transform:none; }
 
 :root {
   --hero-font-body: 'Spectral', Georgia, serif;

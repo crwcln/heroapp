@@ -49,10 +49,14 @@ async function getLaunchConfig(request) {
 // Content Security Policy for the app page. Scripts must come from this site or carry the
 // per-request nonce, so injected markup can't run code. Other directives list what Hero really
 // loads: Firebase (googleapis), map tiles (any https image), Google Fonts, Nominatim geocoding.
+// CSP_INLINE_HASHES_START
+const INLINE_SCRIPT_HASHES = ["'sha256-tpcATphUKjFwJ4wRhRPfqm5cgeLcuEs/9yfSdewAyE4='","'sha256-Nq0T4YGOiK2K65D8ufmNGbJ40IeHR646TjOENLooDIc='","'sha256-rNpEvE/E5uPNsCKqEx2kHLt1/IIHjPjBaBDYgxV8ljc='","'sha256-ME06E+Cd2qWOUJuumJ+fqMne99obKFiDlj+cDGm2qW0='","'sha256-MssikFv+az0JDLicSID6Nv/Mpfaido4Xq/DsNKiLERs='"];
+// CSP_INLINE_HASHES_END
+
 function contentSecurityPolicy(nonce) {
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}'`,
+    `script-src 'self' 'nonce-${nonce}' ${INLINE_SCRIPT_HASHES.join(' ')}`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' data: https://fonts.gstatic.com",
     "img-src 'self' data: blob: https:",
